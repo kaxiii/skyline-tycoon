@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Skyline Tycoon · V27</title>
+    <style>
+        body { 
+            margin: 0; font-family: 'Segoe UI', sans-serif; 
+            background-color: #0b132b; color: #e0e1dd; 
+            overflow: hidden; display: flex; user-select: none; 
+        }
+        
+        #sidebar { 
+            width: 300px; flex-shrink:0; overflow-y:auto; background-color: #1c2541; height: 100vh; 
+            padding: 20px; box-sizing: border-box; 
+            border-right: 2px solid #3a506b; z-index: 100; 
+            display: flex; flex-direction: column; 
+        }
+        
+        h2 { color: #5bc0be; margin-top: 0; text-align: center; text-transform: uppercase; }
+        
+        .stat-box { background: rgba(0,0,0,0.2); padding: 10px; border-radius: 8px; margin-bottom: 10px; }
+        .stat-label { font-size: 0.8em; color: #778da9; text-transform: uppercase; }
+        .stat-value { font-size: 1.5em; font-weight: bold; }
+        .money-val { color: #06d6a0; }
+        .pax-val { color: #ffd166; }
+        
+        .btn { background-color: #5bc0be; color: #0b132b; border: none; padding: 10px; border-radius: 5px; font-weight: bold; cursor: pointer; width: 100%; margin-bottom: 5px; }
+        .btn:hover { background-color: #fff; }
+        .btn-small { font-size: 0.8em; padding: 5px; margin-top: 5px; background-color: #3a506b; color: white; width: 100%; border: none; border-radius: 3px; cursor: pointer; }
+        
+        #selectionPanel { margin-top: auto; background: #0b132b; padding: 15px; border-radius: 8px; border: 1px solid #3a506b; display: none; }
+        #selectionPanel h3 { margin: 0 0 10px 0; color: #ffd166; font-size: 1em; text-align: center; }
+        
+        #game-container { flex-grow: 1; position: relative; background: radial-gradient(circle at center, #1c2541 0%, #0b132b 100%); overflow: hidden; }
+        canvas { position: absolute; top: 0; left: 0; z-index: 1; pointer-events: none; }
+        
+        /* Ciudades */
+        .city-node { 
+            position: absolute; width: 45px; height: 45px; 
+            background-color: #eee; border: 3px solid #0b132b; border-radius: 50%; 
+            transform: translate(-50%, -50%); z-index: 10; cursor: grab; 
+            display: flex; justify-content: center; align-items: center; flex-direction: column; 
+            box-shadow: 0 0 10px rgba(0,0,0,0.5); 
+        }
+        .city-node.hover { border-color: #ffd166; box-shadow: 0 0 15px #ffd166; }
+        .city-label { font-size: 11px; font-weight: bold; color: #0b132b; line-height: 1; }
+        .city-level { font-size: 9px; background: #3a506b; color: white; padding: 1px 4px; border-radius: 3px; margin-top: 2px; }
+        
+        /* Aviones SVG */
+        .plane-entity {
+            position: absolute;
+            width: 35px;
+            height: 35px;
+            transform: translate(-50%, -50%);
+            z-index: 20;
+            pointer-events: none;
+        }
+        
+        .plane-info {
+            position: absolute; top: -15px; left: 50%; transform: translateX(-50%);
+            font-size: 9px; background: rgba(0,0,0,0.7); color: #fff; padding: 1px 3px; border-radius: 3px; white-space: nowrap;
+        }
+
+        #temp-line { position: absolute; height: 3px; background: #ffd166; transform-origin: left center; pointer-events: none; z-index: 5; display: none; }
+        
+        /* Controles Tiempo */
+        #time-controls { position: absolute; bottom: 20px; left: 20px; background: rgba(28, 37, 65, 0.9); border: 1px solid #3a506b; padding: 10px; border-radius: 8px; display: flex; gap: 10px; z-index: 200; }
+        .time-btn { background: #3a506b; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        .time-btn.active { background: #5bc0be; color: #0b132b; }
+        .play-pause { background: #ef476f; color: white; width: 40px; }
+        
+        .floating-text { position: absolute; font-weight: bold; font-size: 14px; pointer-events: none; z-index: 50; animation: floatUp 1s ease-out forwards; }
+        @keyframes floatUp { 0% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(-40px); opacity: 0; } }
+     .city-node{width:64px;height:64px;border-width:4px} .city-label{font-size:10px} .city-node.selected{outline:2px solid #fff;outline-offset:3px} .plane-entity{pointer-events:auto;cursor:pointer} .plane-entity.selected{filter:drop-shadow(0 0 6px #ffd166)} .btn-small:disabled{opacity:.45;cursor:not-allowed} #world{position:absolute;inset:0;transform-origin:0 0} #sidebar{overflow-y:auto;flex-shrink:0} #time-controls{left:20px} #planePanel{background:#0b132b;padding:12px;border-radius:8px} .plane-entity {width:48px;height:48px;} .plane-entity.grounded {z-index:11;} .plane-entity.grounded svg {opacity:.85;}
+    .plane-entity.grounded{display:none!important} #selectionPanel{flex-shrink:0} 
+.city-node{width:38px;height:38px;border:1px solid rgba(255,255,255,.55);box-shadow:0 3px 9px #0008;overflow:visible;background:radial-gradient(circle at 30% 23%,#ffffff88,transparent 55%),var(--city-color,#29b94d);}
+.city-node .city-count{font-size:17px;font-weight:800;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none}
+.city-node .city-name{position:absolute;top:calc(100% + 5px);left:50%;transform:translateX(-50%);white-space:nowrap;color:#fff;font-size:11px;font-weight:600;text-shadow:0 1px 4px #000,0 1px 3px #000;pointer-events:none}
+#selectionPanel,#routePanel,#planePanel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:500;width:min(460px,calc(100vw - 48px));max-height:80vh;overflow:auto;box-sizing:border-box;margin:0;padding:22px!important;background:#101c32!important;border:1px solid #5b8299;border-radius:14px!important;box-shadow:0 16px 70px #000a;line-height:1.55;}
+#selectionPanel h3,#routePanel h3,#planePanel h3{margin:0 0 14px;color:#ffd166;text-align:center;font-size:19px} #sel-info,#routeStats,#planeStats{font-size:13px!important;color:#dce5ef!important} #selectionPanel .btn-small,#routePanel .btn-small,#planePanel .btn-small{padding:9px;margin-top:7px}
+
+.city-node{width:24px;height:24px;z-index:25}.city-node .city-count{font-size:12px}.city-node .city-name{font-size:10px;top:calc(100% + 3px)}.plane-entity{width:30px;height:30px;pointer-events:none}.plane-entity svg{width:100%;height:100%}.plane-info{display:none}.city-node{pointer-events:none}
+.network-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0 12px}.network-card{background:#20344c;border:1px solid #45617b;border-radius:8px;color:#e8f1fa;padding:8px;cursor:pointer;text-align:center;min-width:0;font:inherit}.network-card:hover{border-color:#5bc0be;background:#29455d}.network-card small{display:block;color:#aabed0;font-size:11px}.network-card svg{display:block;margin:auto}.rank-row{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;border-bottom:1px solid #34465c;color:white;text-align:left;padding:7px 0;cursor:pointer;font-size:12px}.rank-row:last-child{border:0}.rank-row small{display:block;color:#aabed0}.rank-row b{white-space:nowrap}.section-label{font-size:13px;font-weight:bold;color:#5bc0be;margin-top:12px}
+#reportPanel{position:fixed;z-index:900;left:50%;top:50%;transform:translate(-50%,-50%);width:min(720px,92vw);max-height:85vh;overflow:auto;background:#101c32;border:1px solid #5b8299;border-radius:14px;padding:20px;box-sizing:border-box;box-shadow:0 16px 70px #000a;user-select:text} #reportPanel table{width:100%;border-collapse:collapse;font-size:13px} #reportPanel td,#reportPanel th{padding:7px;border-bottom:1px solid #34465c;text-align:left} #reportPanel pre{white-space:pre-wrap;font-size:12px;max-height:52vh;overflow:auto} #reportPanel h3{color:#ffd166} #time-controls{top:16px;right:16px;bottom:auto;left:auto;align-items:center}#date{font-size:14px;white-space:nowrap}#ui-money{background:none;border:0;padding:0;cursor:pointer;text-align:left}#ui-money:hover{text-decoration:underline}.history-chart{width:100%;height:auto;display:block;background:#0b132b;border-radius:8px}.chart-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;margin:8px 0}.monthly-compare th{padding:8px;text-align:right;color:#5bc0be;border-bottom:1px solid #5b8299}.monthly-compare th:first-child{text-align:left}.monthly-compare td:not(:first-child){text-align:right;width:30%}.monthly-compare td:nth-child(2){color:#aabed0}
+#startMenu{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;overflow:auto;background:radial-gradient(ellipse at 50% 20%,#17445a 0%,#101e35 48%,#080f20 100%)}.start-content{text-align:center;padding:32px 16px}.brand{display:flex;align-items:center;justify-content:center;gap:12px;color:#f4f8ff}.brand svg{width:58px;height:58px;flex-shrink:0}.brand strong,.brand span{display:block;line-height:1.05;letter-spacing:.12em;text-align:left}.brand strong{font-size:23px;font-weight:850}.brand span{font-size:14px;color:#5bc0be;letter-spacing:.45em;margin-top:5px}.sidebar-brand{margin-bottom:22px}.hero-brand svg{width:112px;height:112px}.hero-brand strong{font-size:clamp(28px,6vw,64px)}.hero-brand span{font-size:clamp(16px,3vw,30px)}.tagline{color:#a7c3d6;margin:22px 0 42px}.start-content h1{font-size:18px;font-weight:500;color:#dce8f4}.mode-card{width:240px;height:240px;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border:1px solid #47788c;border-radius:20px;background:#142b40;color:#fff;cursor:pointer;box-shadow:0 12px 30px #0005;transition:transform .18s,border-color .18s,background .18s}.mode-card:hover,.mode-card:focus-visible{transform:translateY(-5px);border-color:#5bc0be;background:#1a3b50}.mode-card svg{width:110px;height:110px}.mode-card strong{font-size:24px}.mode-card span{font-size:12px;color:#b9cddd}.mode-card small{color:#5bc0be;font-weight:bold;letter-spacing:.15em;margin-top:8px}.start-content footer{margin-top:42px;font-size:10px;letter-spacing:.2em;color:#7894aa}.action-bar,#buyButtons{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.btn,.btn-small,.time-btn,#selectionPanel .btn-small,#routePanel .btn-small,#planePanel .btn-small{display:inline-flex;align-items:center;justify-content:center;position:relative;width:44px;height:44px;box-sizing:border-box;padding:0;margin:4px 5px 4px 0;border-radius:9px;border:1px solid #47657e;background:#20374d;color:#fff;font-size:20px;vertical-align:middle;flex-shrink:0}.btn:hover,.btn-small:hover,.time-btn:hover{background:#36556d;border-color:#5bc0be}.btn:focus-visible,.btn-small:focus-visible,.time-btn:focus-visible{outline:2px solid #5bc0be;outline-offset:2px}.time-btn{font-size:14px;margin:0}.time-btn.active{background:#5bc0be;color:#0b132b}.btn-small small{position:absolute;bottom:2px;right:4px;font-size:10px;color:#fff}.action-bar .btn{margin:0}.stat-box{border:1px solid #ffffff0c;background:#142138}#sidebar{background:#101d31;border-right:1px solid #365169}.network-card{border-radius:10px}.btn-small:disabled{opacity:.45}.btn-small[onclick^="close"]{background:#29394d!important}
+
+#time-controls{display:flex;align-items:center;gap:6px;padding:8px;flex-wrap:nowrap}#time-controls .time-btn{width:36px;height:36px;min-height:36px;max-height:36px;margin:0;padding:0;line-height:1;box-sizing:border-box;font-family:Arial,sans-serif;font-size:15px;align-self:center}#date{display:flex;align-items:center;gap:2px;white-space:nowrap;font-family:monospace;font-variant-numeric:tabular-nums;font-size:17px;font-weight:700;color:#e3f7ef}#date .digit{display:inline-grid;place-items:center;background:linear-gradient(#080b0c 49%,#263033 50%,#080b0c 53%);border:1px solid #354044;border-radius:3px;width:13px;height:29px;box-shadow:inset 0 0 5px #000}#date .separator{color:#8ba3aa;font-size:14px}.overview-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:8px 0 12px}.overview-cell{min-width:0;background:#192a40;border:1px solid #ffffff0c;border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:7px 1px;gap:3px}.overview-cell strong{font-size:16px;color:#5bc0be;font-variant-numeric:tabular-nums}.overview-cell small{font-size:9px;color:#a7c3d6;white-space:nowrap}.city-node.overview-dot{width:5px;height:5px;border:0;opacity:.48;box-shadow:none;background:#d5e9e7;z-index:20}.city-node.overview-dot .city-count,.city-node.overview-dot .city-name{display:none}
+#toast-stack{position:fixed;top:76px;left:50%;transform:translateX(-50%);z-index:999;display:flex;flex-direction:column;gap:8px;width:min(410px,90vw);pointer-events:none}.toast{display:flex;align-items:center;background:#14263b;border:1px solid #ef476f;border-left:4px solid #ef476f;border-radius:10px;box-shadow:0 6px 24px #0007;pointer-events:auto;animation:toastIn .2s ease-out}.toast-main{display:flex;align-items:center;gap:12px;flex:1;min-width:0;text-align:left;background:none;border:0;color:#eef6ff;padding:12px;cursor:pointer}.toast-main:disabled{opacity:1;cursor:default}.toast-main span:first-child{font-size:22px}.toast-main strong,.toast-main small{display:block}.toast-main small{color:#b7c8db;margin-top:3px}.toast-close{background:none;border:0;color:#fff;font-size:23px;padding:8px 13px;cursor:pointer}@keyframes toastIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}.city-hero{display:flex;align-items:center;gap:15px;background:#14283d;border-radius:12px;padding:12px;margin-bottom:10px}.level-ring{flex:none;width:88px;height:88px;border-radius:50%;background:conic-gradient(#ef476f var(--fill),#344b61 0);padding:6px;box-sizing:border-box}.level-ring>div{height:100%;border-radius:50%;background:#102033;display:flex;flex-direction:column;align-items:center;justify-content:center}.level-ring strong{font-size:30px;line-height:1}.level-ring small,.city-hero small{font-size:10px;color:#aabed0}.city-hero>div:last-child{display:flex;flex-direction:column;gap:4px}.city-occupancy{font-size:25px;color:#ef476f}.city-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.city-tile{background:#192d43;border:1px solid #31495f;border-radius:8px;padding:9px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px}.city-tile strong{font-size:17px;color:#e8f5ff;overflow-wrap:anywhere}.city-tile small{color:#aabed0;font-size:10px}.city-wait{margin-top:8px;background:#192d43;border-radius:8px;padding:9px}
+.panel-header{position:sticky;top:-22px;z-index:5;display:flex;align-items:center;justify-content:center;min-height:44px;margin:-22px -22px 12px;padding:8px 48px;background:#101c32;border-radius:13px 13px 0 0;box-sizing:border-box}.panel-header h3{margin:0!important;text-align:center}.panel-x{position:absolute;right:9px;top:7px;width:32px;height:32px;border:1px solid #47657e;border-radius:7px;background:#20374d;color:white;font-size:23px;line-height:1;cursor:pointer}.panel-x:hover{background:#a82d49}#reportPanel .panel-header{top:-20px;margin:-20px -20px 12px}#toast-stack{top:16px;width:min(410px,calc(100vw - 32px));left:50%}.toast{min-height:52px;box-sizing:border-box}.toast-main{padding:7px 10px}.toast-main small{margin-top:1px}.plane-hero{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#14283d;border-radius:12px;padding:12px;margin-bottom:12px}.plane-preview{flex:none;width:100px;height:100px;display:grid;place-items:center}.plane-load{display:flex;flex-direction:column;gap:3px}.plane-load small{font-size:10px;color:#aabed0}@media(max-width:850px){#toast-stack{left:16px;transform:none;width:min(300px,calc(100vw - 32px))}}@media(max-width:600px){#toast-stack{top:76px;left:50%;transform:translateX(-50%)}.plane-preview{width:64px;height:64px}.plane-preview svg{width:64px;height:64px}.plane-hero{gap:6px;padding:8px}}
+#pauseMenu{position:fixed;inset:0;z-index:2100;background:#050b18aa;display:none;place-items:center} .pause-card{position:relative;background:#101c32;border:1px solid #5b8299;border-radius:16px;padding:28px;width:min(340px,85vw);box-shadow:0 20px 70px #000a;text-align:center}.pause-card button:not(.panel-x),.load-start{display:block;width:100%;margin:10px 0;padding:14px;background:#20374d;color:white;border:1px solid #47788c;border-radius:9px;cursor:pointer;font-size:15px}.pause-card button:hover{background:#31556b}#saveStatus{font-size:12px;color:#aabed0;overflow-wrap:anywhere} .fleet-catalog{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}.fleet-catalog article{background:#192d43;border:1px solid #34465c;border-radius:10px;padding:12px}.fleet-model{display:flex;align-items:center;gap:12px}.fleet-count{color:#5bc0be;font-size:18px;font-weight:bold}.fleet-catalog dl{display:grid;grid-template-columns:1fr auto;gap:7px;font-size:12px}.fleet-catalog dd{margin:0;text-align:right;font-weight:bold}.fleet-catalog dt,.fleet-note{color:#b4c5d5}.fleet-note{font-size:12px}
+</style>
+</head>
+<body><main id="startMenu"><div class="start-content"><div class="brand hero-brand"><svg viewBox="0 0 96 96" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="3" y="3" width="90" height="90" rx="23" fill="#102b40" stroke="#5bc0be" stroke-width="2"/><path d="M16 74V49h13v25m5 0V35h15v39m5 0V48h12v26m5 0V58h10v16M15 78h67" fill="none" stroke="#5bc0be" stroke-width="4" stroke-linejoin="round"/><path d="M15 35Q43 10 76 24" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="3 5"/><path d="m78 12 4 15 10 8-3 3-13-5-8 9-4-1 3-12-13-7 3-3 14 3 3-11z" fill="#fff"/></svg><div><strong>SKYLINE</strong><span>TYCOON</span></div></div><p class="tagline">Construye tu aerolínea. Conecta el mundo.</p><h1>Elige tu modo de juego</h1><button class="mode-card" onclick="startClassic()"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="44" fill="#153d50" stroke="#5bc0be" stroke-width="2"/><ellipse cx="60" cy="60" rx="22" ry="44" fill="none" stroke="#5bc0be" stroke-width="1.5"/><path d="M16 60h88M24 37h72M24 83h72" fill="none" stroke="#5bc0be" stroke-width="1.5"/><path d="M28 80Q50 12 96 39" fill="none" stroke="white" stroke-width="2" stroke-dasharray="4 5"/><path d="m94 22 3 15 12 8-3 4-14-6-9 10-4-2 4-13-13-7 3-4 14 4 3-10z" fill="white"/></svg><strong>Clásico</strong><span>Gestiona tu propia red aérea</span><small>JUGAR →</small></button><button class="mode-card" onclick="startClassic('sandbox')"><svg viewBox="0 0 120 120" aria-hidden="true"><rect x="12" y="12" width="96" height="96" rx="24" fill="#153d50" stroke="#5bc0be" stroke-width="2"/><path d="M60 60C25 12 12 99 60 60S108 12 95 60 75 84 60 60" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg><strong>Sandbox</strong><span>Construye sin límite de dinero</span><small>JUGAR →</small></button><button class="load-start" onclick="chooseLoad()">📂 Cargar partida</button><footer>SKYLINE TYCOON · V27</footer></div></main>
+
+    <div id="sidebar">
+        <div class="brand sidebar-brand"><svg viewBox="0 0 96 96" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="3" y="3" width="90" height="90" rx="23" fill="#102b40" stroke="#5bc0be" stroke-width="2"/><path d="M16 74V49h13v25m5 0V35h15v39m5 0V48h12v26m5 0V58h10v16M15 78h67" fill="none" stroke="#5bc0be" stroke-width="4" stroke-linejoin="round"/><path d="M15 35Q43 10 76 24" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="3 5"/><path d="m78 12 4 15 10 8-3 3-13-5-8 9-4-1 3-12-13-7 3-3 14 3 3-11z" fill="#fff"/></svg><div><strong>SKYLINE</strong><span>TYCOON</span></div></div>
+        <div class="stat-box"><div class="stat-label">Capital</div><button id="ui-money" class="stat-value money-val" onclick="openReport('capital')" title="Historial del capital">$100,000</button></div>
+<div class="overview-grid"><div class="overview-cell" title="En el aire"><span>✈️</span><strong id="ui-air">0</strong><small>En el aire</small></div><div class="overview-cell" title="Esperando"><span>👥</span><strong id="ui-wait">0</strong><small>Esperando</small></div><div class="overview-cell" title="Transportados"><span>🎫</span><strong id="ui-pax">0</strong><small>Transportados</small></div><div class="overview-cell" title="Ciudades"><span>🏙️</span><strong id="ui-cities">0</strong><small>Ciudades</small></div><div class="overview-cell" title="Conexiones"><span>🔗</span><strong id="ui-routes">0</strong><small>Conexiones</small></div><div class="overview-cell" title="Aviones"><span>🛩️</span><strong id="ui-planes">0</strong><small>Aviones</small></div></div>
+        <div class="stat-box"><div class="stat-label">Economía acumulada</div><div id="finance" style="font-size:12px"></div></div><div class="stat-box"><div class="stat-label">Top 3 · Saturación</div><div id="topCities"></div></div><div class="action-bar"><button class="btn" onclick="openReport('events')" title="Registro de eventos" aria-label="Registro de eventos">📋</button><button class="btn" onclick="openReport('finance')" title="Balance financiero" aria-label="Balance financiero">📊</button><button class="btn" onclick="openReport('fleet')" title="Catálogo y flota de aviones" aria-label="Catálogo y flota de aviones">✈️</button><button class="btn" onclick="addCity()" title="+ Nueva Ciudad ($5k)" aria-label="+ Nueva Ciudad ($5k)">🏙️</button>
+        <button class="btn" style="background:#ef476f; color:white;" onclick="location.reload()" title="Reiniciar" aria-label="Reiniciar">🔄</button></div>
+<div style="margin-top:auto; font-size:0.75em; color:#778da9;">WASD / arrastrar fondo con botón izquierdo: mapa · Arrastrar ciudad: ruta · Rueda: zoom · Esc: deseleccionar · Espacio: pausa · 1,2,4: velocidad.</div>
+    </div>
+
+    <div id="game-container"><div id="toast-stack" aria-live="polite"></div>
+        <div id="world"><canvas id="gpuTerrain" style="z-index:0"></canvas><canvas id="routeCanvas"></canvas>
+        <canvas id="fxCanvas"></canvas><canvas id="aircraftGL" style="z-index:20"></canvas>
+        <div id="temp-line"></div>
+        </div><div id="time-controls"><strong id="date">01/01/2026</strong>
+            <button id="btn-play-pause" class="time-btn play-pause" onclick="togglePause()" title="Pausar o reanudar" aria-label="Pausar o reanudar">⏸</button>
+
+                    <button id="btn-speed-1" class="time-btn active" onclick="setSpeed(1)" title="Velocidad ×1" aria-label="Velocidad ×1">1x</button>
+                    <button id="btn-speed-2" class="time-btn" onclick="setSpeed(2)" title="Velocidad ×2" aria-label="Velocidad ×2">2x</button>
+                    <button id="btn-speed-4" class="time-btn" onclick="setSpeed(4)" title="Velocidad ×4" aria-label="Velocidad ×4">4x</button>
+        </div>
+    </div>
+
+        <div id="routePanel" style="display:none;background:#0b132b;padding:10px;border-radius:8px;overflow:auto;min-height:0"><div class="panel-header"><h3 id="routeTitle"></h3><button class="panel-x" onclick="closeRoute()" title="Cerrar panel" aria-label="Cerrar panel">×</button></div><div id="routeStats" style="font-size:12px;line-height:1.5"></div><div id="fleet" style="font-size:12px"></div><div id="buyButtons"></div></div><div id="selectionPanel">
+            <div class="panel-header"><h3 id="sel-title">Ciudad</h3><button class="panel-x" onclick="closeSelection()" title="Cerrar panel" aria-label="Cerrar panel">×</button></div>
+            <div style="font-size:0.8em; margin-bottom:10px; color:#aaa;" id="sel-info">Rutas: 0/2</div>
+            <div class="section-label">Rutas directas</div><div id="cityRoutes" class="network-grid"></div><button id="up-pax" class="btn-small" onclick="upgradeSelectedCity('pax')"></button>
+            
+        </div>
+        <div id="planePanel" style="display:none"><div class="panel-header"><h3 id="planeTitle"></h3><button class="panel-x" onclick="closePlane()" title="Cerrar panel" aria-label="Cerrar panel">×</button></div><div id="planeStats"></div><button id="up-plane" class="btn-small" onclick="upgradePlane()"></button><button id="sell-plane" class="btn-small" style="background:#ef476f" onclick="sellPlane()"></button></div>
+<div id="reportPanel" style="display:none"><div class="panel-header"><h3 id="reportTitle"></h3><button class="panel-x" onclick="closeReport()" title="Cerrar panel" aria-label="Cerrar panel">×</button></div><div id="reportBody"></div></div><div id="pauseMenu"><div class="pause-card"><button class="panel-x" onclick="resumeGame()" title="Continuar">×</button><h2>Partida en pausa</h2><button onclick="resumeGame()">▶ Continuar</button><button onclick="saveGame()">💾 Guardar partida</button><button onclick="chooseLoad()">📂 Cargar partida</button><button onclick="returnHome()">🏠 Menú de inicio</button><div id="saveStatus" role="status"></div></div></div><input id="saveInput" type="file" accept=".json,application/json" hidden><script>
+        const CONFIG = { costPerPixel: 3, incomePerPax: 10, minCityDistance: 120 };
+        const TYPES = {1:{price:8000,capacity:50,speed:30,monthly:300,fuel:.20},2:{price:20000,capacity:100,speed:45,monthly:700,fuel:.35},3:{price:45000,capacity:200,speed:60,monthly:1500,fuel:.60},4:{price:100000,capacity:400,speed:70,monthly:3200,fuel:1.10},5:{price:220000,capacity:800,speed:80,monthly:6800,fuel:2.00}};
+        const cash = n => '$' + n.toLocaleString('es-ES',{maximumFractionDigits:2});
+        let state = { 
+            money: 100000, totalPaxTransported: 0, cities: [], routes: [], planes: [], clouds: [],
+            isPaused: false, timeSpeed: 1, cityIdCounter: 1, planeIdCounter: 1,
+            isDragging: false, dragSource: null, selectedCity: null, selectedRoute: null, days: 0, fuel: 0, monthly: 0, revenue: 0
+        };
+
+
+const ledger=[], events=[];let reportMode=null,reportMonth=0;
+const routeName=r=>r.c1.name+' ↔ '+r.c2.name;
+function eventLog(message){events.push('Día '+(state.days+1).toFixed(2)+' | '+message);}
+function book(kind,amount,r=null,month=Math.floor(state.days/30),plane=null){ledger.push({kind,amount,route:r,month,plane});eventLog(kind+' $'+amount.toFixed(2)+(r?' | '+routeName(r):'')+(plane?' | avión '+plane.id:''));}
+function planeProfit(p,m){return ledger.filter(e=>e.plane===p&&e.month===m).reduce((a,e)=>a+(e.kind==='revenue'?e.amount:['fuel','maintenance'].includes(e.kind)?-e.amount:0),0);}
+function fare(r){return 5+.025*r.dist;}
+let generated=0,rejected=0,cancelled=0;
+function monthlyLog(m){eventLog('CIERRE MES '+(m+1)+' | capital '+state.money.toFixed(2)+' | generados '+generated+' | rechazados '+rejected+' | cancelados '+cancelled+' | destinos finales acumulados '+state.totalPaxTransported+' | en vuelo '+state.planes.reduce((a,p)=>a+p.paxOnBoard,0));for(const c of state.cities)eventLog('AEROPUERTO '+c.name+' | espera '+c.waitingPax+'/'+c.paxCapacity+' | tránsito '+[...c.queues.values()].reduce((a,q)=>a+q.transfer,0)+' | saturación '+(100*c.waitingPax/c.paxCapacity).toFixed(2)+'%');for(const c of state.cities){for(const [d,n] of c.denied||[])eventLog(`RECHAZADOS | origen ${c.name} | destino ${d.name} | pasajeros ${n}`);c.denied?.clear();eventLog(`ESPERA ACUMULADA | ${c.name} | ${waitLabel(c)}`);for(const [d,q] of c.queues)eventLog(`COLA | ${c.name} → ${d.name} | locales ${q.local} | tránsito ${q.transfer}`);}generated=0;rejected=0;cancelled=0;}
+
+function closeReport(){delete document.getElementById('reportBody').dataset.rendered;reportMode=null;document.getElementById('reportPanel').style.display='none';}
+function openReport(mode){closeSelection();closeRoute();closePlane();reportMode=mode;reportMonth=0;document.getElementById('reportPanel').style.display='block';renderReport();}
+function downloadEvents(){const u=URL.createObjectURL(new Blob([events.join('\n')],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=u;a.download='skyline-tycoon-eventos.txt';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
+function monthlyHistory(){const current=Math.floor(state.days/30),months=Array.from({length:current+1},(_,i)=>({month:i,income:0,expense:0,net:0,capital:0}));for(const e of ledger){const m=months[e.month];if(!m)continue;if(['revenue','sales'].includes(e.kind))m.income+=e.amount;else if(['fuel','maintenance','construction','aircraft','city','upgrade'].includes(e.kind))m.expense+=e.amount;}let capital=100000;for(const m of months){m.net=m.income-m.expense;capital+=m.net;m.capital=capital;}months[current].capital=state.money;return months.slice(-12);}
+function historyChart(capitalOnly=false){const rows=monthlyHistory(),series=capitalOnly?[['capital','Capital','#5bc0be']]:[['income','Ingresos','#22c55e'],['expense','Gastos','#ef476f'],['net','Resultado neto','#60a5fa']];const vals=rows.flatMap(r=>series.map(([k])=>r[k])),lo=Math.min(0,...vals),hi=Math.max(1,...vals),x=i=>76+i*550/Math.max(1,rows.length-1),y=v=>20+(hi-v)*190/(hi-lo);let svg='<svg class="history-chart" viewBox="0 0 650 250" xmlns="http://www.w3.org/2000/svg">';for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4,yy=y(v);svg+=`<path d="M76 ${yy}H626" stroke="#34465c"/><text x="70" y="${yy+4}" text-anchor="end" fill="#aabed0" font-size="10">${Math.round(v).toLocaleString('es-ES')}</text>`;}rows.forEach((r,i)=>{svg+=`<text x="${x(i)}" y="230" text-anchor="middle" fill="#aabed0" font-size="10">${r.month%12+1}/${String(2026+Math.floor(r.month/12)).slice(-2)}</text>`;});for(const [k,label,color] of series){svg+=`<polyline fill="none" stroke="${color}" stroke-width="2.5" points="${rows.map((r,i)=>x(i)+','+y(r[k])).join(' ')}"/>`;rows.forEach((r,i)=>{svg+=`<circle cx="${x(i)}" cy="${y(r[k])}" r="3" fill="${color}"><title>Skyline Tycoon · V27</title></circle>`;});}return svg+'</svg><div class="chart-legend">'+series.map(([k,l,c])=>`<span style="color:${c}">● ${l}</span>`).join('')+'</div><small>Mes en curso incluido · importes en $ · gastos e ingresos de caja</small>';}
+function renderFleet(){const counts=[0,0,0,0,0,0];for(const p of state.planes)counts[p.level]++;setHtml('reportBody',`<p>Flota total: <strong>${state.planes.length}</strong> aviones · incluye ventas pendientes de aterrizaje.</p><div class="fleet-catalog">${Object.entries(TYPES).map(([l,t])=>`<article><div class="fleet-model">${planePreview({level:+l,type:t,paxOnBoard:0},76)}<div><strong>Nivel ${l}</strong><br><span class="fleet-count">${counts[l]} en flota</span></div></div><dl><dt>Capacidad</dt><dd>${t.capacity} pasajeros</dd><dt>Velocidad</dt><dd>${t.speed} unidades/día</dd><dt>Combustible/distancia</dt><dd>$${t.fuel.toFixed(2)}</dd><dt>Combustible/pasajero/distancia*</dt><dd>$${(t.fuel/t.capacity).toFixed(5)}</dd><dt>Precio</dt><dd>${cash(t.price)}</dd><dt>Mantenimiento mensual</dt><dd>${cash(t.monthly)}</dd><dt>Mejora siguiente</dt><dd>${TYPES[+l+1]?cash(TYPES[+l+1].price-t.price):'Nivel máximo'}</dd></dl></article>`).join('')}</div><p class="fleet-note">* Coste por pasajero y unidad de distancia con ocupación del 100%. Con menos pasajeros, el coste por pasajero aumenta.</p>`);}
+function renderReport(){if(!reportMode)return;const title=document.getElementById('reportTitle'),body=document.getElementById('reportBody');if(reportMode==='fleet'){title.textContent='Catálogo y flota de aviones';renderFleet();return;}if(reportMode==='capital'){title.textContent='Evolución del capital';body.innerHTML='<h4>Últimos 12 meses</h4>'+historyChart(true)+'<button class="btn-small" onclick="renderReport()" title="Actualizar" aria-label="Actualizar">🔄</button>';return;}if(reportMode==='events'){title.textContent='Registro de eventos';body.innerHTML='<button class="btn" onclick="downloadEvents()" title="Descargar TXT completo" aria-label="Descargar TXT completo">📥</button><button class="btn-small" onclick="renderReport()" title="Actualizar registro" aria-label="Actualizar registro">🔄</button><pre id="eventText"></pre>';document.getElementById('eventText').textContent=events.slice(-300).join('\n');return;}title.textContent='Balance financiero';const month=Math.floor(state.days/30);
+function reportData(m){const rows=ledger.filter(e=>e.month===m),sum=k=>rows.filter(e=>e.kind===k).reduce((a,e)=>a+e.amount,0),income=sum('revenue'),sales=sum('sales'),fuel=sum('fuel'),fees=sum('maintenance'),investment=['construction','aircraft','city','upgrade'].reduce((a,k)=>a+sum(k),0);const ranking=[...new Set(rows.filter(e=>e.route&&['revenue','fuel','maintenance'].includes(e.kind)).map(e=>e.route))].map(r=>({r,profit:rows.filter(e=>e.route===r).reduce((a,e)=>a+(e.kind==='revenue'?e.amount:['fuel','maintenance'].includes(e.kind)?-e.amount:0),0)})).sort((a,b)=>b.profit-a.profit);return {values:[income,sales,income+sales,-fuel,-fees,-sum('construction'),-sum('aircraft'),-sum('city'),-sum('upgrade'),-fuel-fees-investment,-sum('penalty'),income-fuel-fees,income+sales-fuel-fees-investment],ranking};}
+const now=reportData(month),prev=reportData(month-1),labels=['Ingresos de vuelos','Ventas de aviones','Total ingresos','Combustible','Mantenimiento','Construcción de rutas','Compra de aviones','Ciudades','Mejoras','Total gastos','Penalizaciones (ya descontadas)','Beneficio operativo','Balance de caja'];const fmt=m=>m<0?'Sin mes anterior':`${m%12+1}/${2026+Math.floor(m/12)}`;const rank=(d,last)=>{const x=last?d.ranking.at(-1):d.ranking[0];return x?routeName(x.r)+' · '+cash(x.profit):'—';};body.innerHTML='<h4>Historial de los últimos 12 meses</h4>'+historyChart()+'<h4>Comparativa mensual</h4><table class="monthly-compare"><thead><tr><th>Concepto</th><th>Mes anterior<br>'+fmt(month-1)+'</th><th>Mes actual<br>'+fmt(month)+'</th></tr></thead><tbody>'+labels.map((k,i)=>`<tr><td>${k}</td><td>${month?cash(prev.values[i]):'—'}</td><td>${cash(now.values[i])}</td></tr>`).join('')+['Más rentable','Menos rentable'].map((k,i)=>`<tr><td>${k}</td><td>${rank(prev,i)}</td><td>${rank(now,i)}</td></tr>`).join('')+'</tbody></table><h4>Rentabilidad operativa por ruta</h4><table class="monthly-compare"><tr><th>Ruta</th><th>Mes anterior</th><th>Mes actual</th></tr>'+[...new Set([...prev.ranking,...now.ranking].map(x=>x.r))].map(r=>{const val=d=>{const x=d.ranking.find(x=>x.r===r);return x?cash(x.profit):'—';};return `<tr><td>${routeName(r)}</td><td>${val(prev)}</td><td>${val(now)}</td></tr>`;}).join('')+'</table><button class="btn-small" onclick="renderReport()" title="Actualizar" aria-label="Actualizar">🔄</button>';}
+
+
+        const routeCanvas = document.getElementById('routeCanvas');
+        const routeCtx = routeCanvas.getContext('2d');
+        const fxCanvas = document.getElementById('fxCanvas');
+        const fxCtx = fxCanvas.getContext('2d');
+        const container = document.getElementById('game-container');
+        const world=document.getElementById('world');
+        const compact=n=>n<1000?String(n):Number((n/(n>=1e9?1e9:n>=1e6?1e6:1000)).toFixed(1))+(n>=1e9?'B':n>=1e6?'M':'k');
+        const fleetAt=c=>state.planes.filter(p=>p.route.c1===c||p.route.c2===c);
+        
+        function nameCity(){const a=['Villa','Puerto','Monte','Santa','Nueva','Costa','Valle','Río','San','Sierra'],b=['Luna','Sol','Azul','Verde','Clara','Mar','Norte','Rosa','Alba','Dorada'];let n;for(let i=0;i<120;i++){n=a[Math.floor(Math.random()*a.length)]+' '+b[Math.floor(Math.random()*b.length)];if(!state.cities.some(c=>c.name===n))return n;}return n+' '+state.cityIdCounter;}
+        const R=900, view={lon:0,lat:0,z:1,follow:false}; const keys=new Set();
+        const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+        function vector(p){const a=p.x/R,b=p.y/R;return [Math.cos(b)*Math.cos(a),Math.cos(b)*Math.sin(a),Math.sin(b)];}
+        const terrainSeeds=Array.from({length:18},()=>{const z=Math.random()*2-1,a=Math.random()*Math.PI*2;return {v:[Math.sqrt(1-z*z)*Math.cos(a),Math.sqrt(1-z*z)*Math.sin(a),z],w:.65+Math.random()*.65};});
+        const phases=Array.from({length:6},()=>Math.random()*6.283);
+        function baseTerrain(v){const [x,y,z]=v;let h=0;for(const seed of terrainSeeds){const d=x*seed.v[0]+y*seed.v[1]+z*seed.v[2];h+=seed.w*Math.exp((d-1)*12);}return h+.16*Math.sin(x*13+y*8+phases[0])*Math.sin(z*12+phases[1])+.07*Math.sin(x*29+z*19+phases[2])*Math.cos(y*25+phases[3])-.78;}
+        const geoFeatures=[];
+        function randomVector(){const z=Math.random()*2-1,a=Math.random()*Math.PI*2,r=Math.sqrt(1-z*z);return [r*Math.cos(a),r*Math.sin(a),z];}
+        for(const kind of ['island','lake']){const count=kind==='island'?16:7;for(let i=0;i<count;i++){for(let attempt=0;attempt<500;attempt++){const v=randomVector(),h=baseTerrain(v),radius=kind==='island'?.035+Math.random()*.045:.045+Math.random()*.055;if(kind==='island'?h>-.22:h<.24)continue;if(geoFeatures.some(f=>f.v.reduce((n,x,j)=>n+x*v[j],0)>Math.cos(f.radius+radius+.04)))continue;geoFeatures.push({v,radius,edge:Math.cos(radius),kind});break;}}}
+        function terrain(v){let h=baseTerrain(v);for(const f of geoFeatures){const d=v[0]*f.v[0]+v[1]*f.v[1]+v[2]*f.v[2];if(d>f.edge){const a=(d-f.edge)/(1-f.edge);h=f.kind==='island'?Math.max(h,a*.5):Math.min(h,-a*.5);}}return h;}
+        function isLand(p){return terrain(vector(p))>0;}
+        const terrainCanvas=document.createElement('canvas'),terrainCtx=terrainCanvas.getContext('2d');let terrainKey='',coastPath=new Path2D();
+
+const W=4096,H=2048;let atlas=null,signature='',job=null,serial=0,gpu=null,failed=false,gpuKey='';const gc=document.getElementById('gpuTerrain');
+function cachedHeight(v){if(!atlas)return terrain(v);return atlas[Math.min(H-1,Math.max(0,Math.floor((Math.asin(clamp(v[2],-1,1))/Math.PI+.5)*H)))*W+Math.floor((Math.atan2(v[1],v[0])/Math.PI/2+.5)*W)%W]/255*2-1;}
+function requestAtlas(){const sig=JSON.stringify([terrainSeeds,phases,geoFeatures]);if(sig===signature)return;signature=sig;atlas=null;gpuKey=terrainKey='';if(job)job.terminate();const id=++serial;let url;try{url=URL.createObjectURL(new Blob([`onmessage=e=>{const [terrainSeeds,phases,geoFeatures,W,H]=e.data;${baseTerrain.toString()} ${terrain.toString()} const a=new Uint8Array(W*H),cs=[],ss=[];for(let x=0;x<W;x++){let l=((x+.5)/W-.5)*Math.PI*2;cs.push(Math.cos(l));ss.push(Math.sin(l));}for(let y=0;y<H;y++){let b=((y+.5)/H-.5)*Math.PI,c=Math.cos(b),z=Math.sin(b);for(let x=0;x<W;x++){let h=terrain([c*cs[x],c*ss[x],z]),n=Math.round((h+1)*127.5);a[y*W+x]=h>0?Math.max(128,Math.min(255,n)):Math.min(127,Math.max(0,n));}}postMessage(a,[a.buffer]);}`],{type:'text/javascript'}));const w=new Worker(url);job=w;w.onmessage=e=>{w.terminate();if(id!==serial)return;job=null;atlas=e.data;terrainKey=gpuKey='';if(gpu)upload();redrawRoutes();};w.onerror=()=>{w.terminate();if(id===serial)job=null;};w.postMessage([terrainSeeds,phases,geoFeatures,W,H]);}catch(e){job=null;}finally{if(url)URL.revokeObjectURL(url);}}
+function upload(){const {gl}=gpu;gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,W,H,0,gl.LUMINANCE,gl.UNSIGNED_BYTE,atlas);if(gl.getError()){gpu=null;failed=true;}}
+function initGPU(){try{const gl=gc.getContext('webgl',{preserveDrawingBuffer:true,antialias:false});if(!gl)throw Error('WebGL');const p=gl.createProgram();for(const [type,src] of [[gl.VERTEX_SHADER,'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'],[gl.FRAGMENT_SHADER,`precision highp float;uniform sampler2D tex;uniform vec2 size;uniform float rad,blend,lon,lat;
+vec3 sampleAt(vec2 pixel){vec2 q=(pixel-size*.5)/rad;float r=length(q);if(r>1.-blend+blend*1.5707963)return vec3(-2.,0.,0.);float lo=0.,hi=1.5707963;for(int i=0;i<14;i++){float a=(lo+hi)*.5;if((1.-blend)*sin(a)+blend*a<r)lo=a;else hi=a;}float a=(lo+hi)*.5,d=cos(a);vec2 uv=q*(r>0.000001?sin(a)/r:1.);float X=d*cos(lat)-uv.y*sin(lat),Z=d*sin(lat)+uv.y*cos(lat);vec2 t=vec2(fract((atan(uv.x,X)+lon)/6.2831853+.5),asin(clamp(Z,-1.,1.))/3.14159265+.5);return vec3(texture2D(tex,t).r*2.-1.,d,1.);}
+void main(){vec3 s=sampleAt(gl_FragCoord.xy);if(s.z<.5){gl_FragColor=vec4(0.);return;}bool land=s.x>0.;vec3 c=land?vec3(57.,115.,75.):(s.x>-.10?vec3(37.,105.,126.):vec3(22.,62.,94.))*(.70+.30*s.y);vec3 a=sampleAt(gl_FragCoord.xy+vec2(1.,0.)),b=sampleAt(gl_FragCoord.xy+vec2(0.,1.));if((a.z>.5&&(a.x>0.)!=land)||(b.z>.5&&(b.x>0.)!=land))c=vec3(0.);gl_FragColor=vec4(c/255.,1.);}`]]){const sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));gl.attachShader(p,sh);}gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));gl.useProgram(p);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);const l=gl.getAttribLocation(p,'p');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gpu={gl,u:Object.fromEntries(['size','rad','blend','lon','lat'].map(n=>[n,gl.getUniformLocation(p,n)]))};upload();}catch(e){console.warn(e);failed=true;gpu=null;}}
+gc.addEventListener('webglcontextlost',e=>{e.preventDefault();gpu=null;failed=true;terrainKey='';});gc.addEventListener('webglcontextrestored',()=>{failed=false;gpuKey='';});
+function drawTerrain(w,h){if(!signature)requestAtlas();if(atlas&&!gpu&&!failed)initGPU();if(!gpu||!atlas){gc.style.display='none';drawTerrainCPU(w,h);return;}gc.style.display='block';const key=[w,h,view.lon,view.lat,view.z].join(':');if(key===gpuKey)return;gpuKey=key;const {gl,u}=gpu;if(gc.width!==w||gc.height!==h){gc.width=w;gc.height=h;}gl.viewport(0,0,w,h);gl.uniform2f(u.size,w,h);gl.uniform1f(u.rad,R*scale());gl.uniform1f(u.blend,clamp((view.z-2)/4,0,1));gl.uniform1f(u.lon,view.lon);gl.uniform1f(u.lat,view.lat);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}
+
+        function drawTerrainCPU(w,h){const key=[w,h,view.lon,view.lat,view.z].join(':');if(key!==terrainKey){terrainKey=key;const step=4;const tw=Math.ceil(w/step),th=Math.ceil(h/step);terrainCanvas.width=tw;terrainCanvas.height=th;const mask=new Uint8Array(tw*th),img=terrainCtx.createImageData(tw,th),rad=R*scale(),blend=clamp((view.z-2)/4,0,1),sl=Math.sin(view.lat),cl=Math.cos(view.lat),so=Math.sin(view.lon),co=Math.cos(view.lon);for(let j=0;j<th;j++)for(let i=0;i<tw;i++){const x=((i+.5)*w/tw-w/2)/rad,y=(h/2-(j+.5)*h/th)/rad,r=Math.hypot(x,y);if(r>1-blend+blend*Math.PI/2)continue;let lo=0,hi=Math.PI/2;for(let k=0;k<12;k++){const a=(lo+hi)/2;if((1-blend)*Math.sin(a)+blend*a<r)lo=a;else hi=a;}const a=(lo+hi)/2,f=r?Math.sin(a)/r:0,u=x*f,v=y*f,d=Math.cos(a),X=d*cl-v*sl,Z=d*sl+v*cl;const height=cachedHeight([X*co-u*so,X*so+u*co,Z]);mask[j*tw+i]=height>0?2:1;const c=height>0?[57,115,75]:height>-.10?[37,105,126]:[22,62,94];const shade=height>0?1:.70+.30*d,idx=(j*tw+i)*4;for(let k=0;k<3;k++)img.data[idx+k]=c[k]*shade;img.data[idx+3]=255;}terrainCtx.putImageData(img,0,0);coastPath=new Path2D();for(let j=0;j<th;j++)for(let i=0;i<tw;i++){const m=mask[j*tw+i];if(!m)continue;if(i+1<tw&&mask[j*tw+i+1]&&m!==mask[j*tw+i+1]){coastPath.moveTo((i+1)*w/tw,j*h/th);coastPath.lineTo((i+1)*w/tw,(j+1)*h/th);}if(j+1<th&&mask[(j+1)*tw+i]&&m!==mask[(j+1)*tw+i]){coastPath.moveTo(i*w/tw,(j+1)*h/th);coastPath.lineTo((i+1)*w/tw,(j+1)*h/th);}}}routeCtx.imageSmoothingEnabled=false;routeCtx.drawImage(terrainCanvas,0,0,w,h);routeCtx.strokeStyle="#000";routeCtx.lineWidth=1;routeCtx.stroke(coastPath);}
+        function findLand(local=false){for(let i=0;i<5000;i++){const p=local&&i<3000?{x:(view.lon+(Math.random()-.5)*.8)*R,y:clamp(view.lat+(Math.random()-.5)*.65,-Math.PI/2,Math.PI/2)*R}:{x:(Math.random()-.5)*2*Math.PI*R,y:Math.asin(Math.random()*2-1)*R};if(isLand(p)&&state.cities.every(c=>arc(c,p)*R>=CONFIG.minCityDistance))return p;}return null;}
+        function arc(a,b){const u=vector(a),v=vector(b);return Math.acos(clamp(u.reduce((n,x,i)=>n+x*v[i],0),-1,1));}
+        const trajectoryCache=new WeakMap();
+        function point(r,t){let k=trajectoryCache.get(r);if(!k||k.x!==r.c2.x||k.y!==r.c2.y||k.sx!==r.c1.x||k.sy!==r.c1.y){const u=vector(r.c1),v=vector(r.c2),a=arc(r.c1,r.c2);k={u,v,a,sin:Math.sin(a),x:r.c2.x,y:r.c2.y,sx:r.c1.x,sy:r.c1.y,samples:new Map()};trajectoryCache.set(r,k);}if(k.a<1e-8)return r.c1;const fixed=Math.abs(t*100-Math.round(t*100))<1e-9;const id=Math.round(t*100);if(fixed&&k.samples.has(id))return k.samples.get(id);const f=Math.sin((1-t)*k.a)/k.sin,g=Math.sin(t*k.a)/k.sin,w=k.u.map((x,i)=>x*f+k.v[i]*g);const p={x:R*Math.atan2(w[1],w[0]),y:R*Math.asin(clamp(w[2],-1,1))};if(fixed)k.samples.set(id,p);return p;}
+
+        function scale(){return Math.min(container.clientWidth,container.clientHeight)*.43/R*view.z;}
+        function project(p){const a=p.x/R-view.lon,b=p.y/R, c=Math.cos(b), l=view.lat;const x=c*Math.sin(a),y=Math.cos(l)*Math.sin(b)-Math.sin(l)*c*Math.cos(a),d=Math.sin(l)*Math.sin(b)+Math.cos(l)*c*Math.cos(a);const angle=Math.acos(clamp(d,-1,1)),blend=clamp((view.z-2)/4,0,1),k=1-blend+blend*(angle<1e-7?1:angle/Math.sin(angle));return {x:container.clientWidth/2+x*R*scale()*k,y:container.clientHeight/2-y*R*scale()*k,visible:d>=0};}
+        function place(el,p,visible=true){const q=project(p);el.style.left=q.x+'px';el.style.top=q.y+'px';el.style.visibility=q.visible&&visible?'visible':'hidden';return q;}
+        function distantView(){return view.z<=1.35;}
+        function majorRoute(r){return r.c1.currentRoutes>1&&r.c2.currentRoutes>1;}
+        function camera(){const p=state.selectedPlane;if(p&&view.follow){const q=point(p.route,p.progress);view.lon=q.x/R;view.lat=q.y/R;}for(const c of state.cities){c.el.classList.toggle("overview-dot",distantView()&&c.currentRoutes<=1);place(c.el,c);}drawAircraft();redrawRoutes();}
+        function rotateMap(dx,dy){view.follow=false;view.lon-=dx/(R*scale());view.lat=clamp(view.lat+dy/(R*scale()),-Math.PI/2+.001,Math.PI/2-.001);camera();}
+        let gesture=null, preview=null;
+        function mapPoint(e){
+            const rect=container.getBoundingClientRect(), x=(e.clientX-rect.left-container.clientWidth/2)/(R*scale()), y=-(e.clientY-rect.top-container.clientHeight/2)/(R*scale());
+            const rho=Math.hypot(x,y), blend=clamp((view.z-2)/4,0,1);
+            let lo=0,hi=Math.PI/2;
+            for(let i=0;i<35;i++){const m=(lo+hi)/2;if((1-blend)*Math.sin(m)+blend*m<rho)lo=m;else hi=m;}
+            const a=(lo+hi)/2, k=rho?Math.sin(a)/rho:0, l=view.lat;
+            return {x:R*(view.lon+Math.atan2(x*k,Math.cos(a)*Math.cos(l)-y*k*Math.sin(l))),y:R*Math.asin(clamp(Math.cos(a)*Math.sin(l)+y*k*Math.cos(l),-1,1))};
+        }
+        function cancelGesture(){gesture=null;preview=null;state.isDragging=false;state.dragSource=null;container.style.cursor='';document.querySelectorAll('.city-node.hover').forEach(el=>el.classList.remove('hover'));redrawRoutes();}
+        function setupMap(){
+            container.addEventListener('contextmenu',e=>e.preventDefault());
+            container.addEventListener('mousedown',e=>{if(e.button!==0||e.target.closest('#time-controls,#toast-stack'))return;e.preventDefault();suppressClick=false;gesture={city:cityAt(e),x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,moved:false};});
+            window.addEventListener('mousemove',e=>{if(!gesture)return;const g=gesture;if(!g.moved&&Math.hypot(e.clientX-g.x,e.clientY-g.y)<5)return;g.moved=true;if(g.city){state.isDragging=true;state.dragSource=g.city;const target=cityAt(e);preview={c1:g.city,c2:target||mapPoint(e)};document.querySelectorAll('.city-node.hover').forEach(el=>el.classList.remove('hover'));if(target&&target!==g.city)target.el.classList.add('hover');redrawRoutes();}else{container.style.cursor='grabbing';rotateMap(e.clientX-g.lastX,e.clientY-g.lastY);}g.lastX=e.clientX;g.lastY=e.clientY;});
+            window.addEventListener('mouseup',e=>{if(e.button!==0||!gesture)return;const g=gesture,target=g.city&&g.moved?cityAt(e):null;cancelGesture();suppressClick=g.moved;if(target&&target!==g.city)connect(g.city,target);});
+            window.addEventListener('blur',()=>{cancelGesture();keys.clear();});window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));container.addEventListener('wheel',e=>{if(e.target.closest('#time-controls,#toast-stack'))return;e.preventDefault();view.z=clamp(view.z*Math.exp(-e.deltaY*.001),.65,18);if(gesture?.city&&gesture.moved)preview={c1:gesture.city,c2:cityAt(e)||mapPoint(e)};camera();},{passive:false});
+        }
+        function moveCamera(dt){const x=Number(keys.has('a'))-Number(keys.has('d')),y=Number(keys.has('w'))-Number(keys.has('s'));if(x||y)rotateMap(x*5*dt,y*5*dt);}
+        function arrivalPenalty(c){const n=c.waitingPax/c.paxCapacity;return n>2?.5:n>1.5?.25:n>1?.1:0;}
+        function congestion(c){return Math.min(1,c.waitingPax/c.paxCapacity);}
+        function turnaround(c){return .5;}
+        function headway(r){const f=state.planes.filter(p=>p.route===r&&!p.selling);return f.length? (f.reduce((n,p)=>n+2*r.dist/p.speed,0)/f.length+turnaround(r.c1)+turnaround(r.c2))/f.length:0;}
+        const demandRates=[0,1.2,.72,.36,.12];
+        let networkVersion=0;
+        function paths(c,active=false){
+            const key=active?'activePaths':'allPaths';
+            if(c[key]?.version===networkVersion)return c[key].map;
+            const map=new Map([[c,0]]), queue=[c];
+            const routes=active?state.routes.filter(r=>state.planes.some(p=>p.route===r&&!p.selling)):state.routes;
+            for(let i=0;i<queue.length;i++){const u=queue[i],d=map.get(u);if(d>=4)continue;for(const r of routes){const v=r.c1===u?r.c2:r.c2===u?r.c1:null;if(v&&!map.has(v)){map.set(v,d+1);queue.push(v);}}}
+            c[key]={version:networkVersion,map};return map;
+        }
+        function demand(c){return [...paths(c).values()].reduce((n,d)=>n+(demandRates[d]||0),0);}
+        function enqueue(c,d,n,transfer=false){if(!n)return;const q=c.queues.get(d)||{local:0,transfer:0,localB:[],transferB:[]};const k=transfer?'transfer':'local';q[k]+=n;q[k+'B'].push({n,day:state.days});c.queues.set(d,q);c.waitingPax+=n;}
+        function generate(c,elapsed){const requests=[];let total=0;for(const [d,hops] of paths(c,true)){if(!hops)continue;const carry=(c.carries.get(d)||0)+demandRates[hops]*elapsed,n=Math.floor(carry);c.carries.set(d,carry-n);if(n){requests.push({d,n,a:0});total+=n;}}let slots=Math.min(total,Math.max(0,c.paxCapacity-c.waitingPax));let remaining=total;for(const x of requests){const exact=slots*x.n/remaining; x.a=Math.floor(exact)+(Math.random()<exact%1?1:0);slots-=x.a;remaining-=x.n;generated+=x.a;rejected+=x.n-x.a;enqueue(c,x.d,x.a);if(x.n>x.a){c.denied??=new Map();c.denied.set(x.d,(c.denied.get(x.d)||0)+x.n-x.a);}}c.updateVisual();}
+        function demandJob(rows,elapsed){return rows.map(row=>{let total=0;const requests=row.dest.map(([id,h,carry])=>{const x=carry+[0,1.2,.72,.36,.12][h]*elapsed,n=Math.floor(x);total+=n;return [id,x-n,n,0];});let slots=Math.min(total,row.free),remaining=total;for(const x of requests){if(!x[2])continue;const exact=slots*x[2]/remaining;x[3]=Math.floor(exact)+(Math.random()<exact%1?1:0);slots-=x[3];remaining-=x[2];}return [row.id,requests];});}
+        let passengerWorker=null,pendingDemand=null,demandSeq=0,lastPanelUpdate=0;
+        try{const url=URL.createObjectURL(new Blob(['const demandJob='+demandJob.toString()+';onmessage=e=>{const {id,rows,elapsed}=e.data;postMessage({id,result:demandJob(rows,elapsed)});};'],{type:'text/javascript'}));passengerWorker=new Worker(url);URL.revokeObjectURL(url);passengerWorker.onmessage=e=>{if(pendingDemand?.id===e.data.id)applyDemand(e.data.result);};passengerWorker.onerror=()=>{passengerWorker.terminate();passengerWorker=null;flushDemand();};}catch(e){passengerWorker=null;}
+        function applyDemand(result){if(!pendingDemand)return;const cities=pendingDemand.cities;pendingDemand=null;for(const [id,requests] of result){const c=cities.get(id);for(const [did,carry,n,a] of requests){const d=cities.get(did);c.carries.set(d,carry);generated+=a;rejected+=n-a;enqueue(c,d,a);if(n>a){c.denied??=new Map();c.denied.set(d,(c.denied.get(d)||0)+n-a);}}c.updateVisual();}}
+        function flushDemand(){if(pendingDemand)applyDemand(demandJob(pendingDemand.rows,pendingDemand.elapsed));}
+        function scheduleDemand(elapsed){if(!passengerWorker){for(const c of state.cities)generate(c,elapsed);return;}const cities=new Map(state.cities.map(c=>[c.id,c]));const rows=state.cities.map(c=>({id:c.id,free:Math.max(0,c.paxCapacity-c.waitingPax),dest:[...paths(c,true)].filter(([d,h])=>h).map(([d,h])=>[d.id,h,c.carries.get(d)||0])}));pendingDemand={id:++demandSeq,rows,elapsed,cities};try{passengerWorker.postMessage({id:demandSeq,rows,elapsed});}catch(e){flushDemand();}}
+        document.addEventListener('pointerdown',flushDemand,true);document.addEventListener('keydown',flushDemand,true);
+        function recordWait(c,q,k,n){let left=n;const stats=c.waitStats??={n:0,sum:0,max:0};while(left){const b=q[k+'B'][0],take=Math.min(left,b.n),wait=state.days-b.day;stats.n+=take;stats.sum+=take*wait;stats.max=Math.max(stats.max,wait);b.n-=take;left-=take;if(!b.n)q[k+'B'].shift();}}
+        function waitLabel(c){const w=c.waitStats;return w?.n?`Media ${(w.sum/w.n).toFixed(1)} d · máxima ${w.max.toFixed(1)} d`:'Sin embarques';}
+        function directionLabel(r){return [0,1].map(i=>{const d=r.directionStats?.[i];return `${i?r.c2.name:r.c1.name} → ${i?r.c1.name:r.c2.name}: ${d?.seats?(100*d.pax/d.seats).toFixed(1)+'% · '+d.flights+' vuelos':'Sin vuelos'}`;}).join('<br>');}
+        function routeEconomics(r){const age=Math.max(1/30,(state.days-r.created)/30),profit=r.revenue-r.fuel-r.monthly,net=r.investment-(r.sales||0);return `Beneficio medio mensual: ${cash(profit/age)}<br>Amortización: ${profit>=net?'Recuperada':profit>0?((net-profit)/(profit/age)).toFixed(1)+' meses restantes (estimación)':'Sin previsión rentable'}`;}
+
+        function sellPlane(){const p=state.selectedPlane;if(!p||p.selling)return;if(!confirm('Vender al aterrizar por '+cash(p.type.price*.7)+'?'))return;if(p.grounded){finishSale(p);return;}p.selling=true;networkVersion++;refreshPlane();}
+        function finishSale(p){const value=p.type.price*.7;state.money+=value;book("sales",value,p.route);eventLog("Avión vendido: "+p.id);p.route.sales=(p.route.sales||0)+value;p.el.remove();state.planes=state.planes.filter(v=>v!==p);const r=p.route;if(!state.planes.some(v=>v.route===r)){eventLog("Ruta eliminada: "+routeName(r));state.routes=state.routes.filter(v=>v!==r);r.c1.currentRoutes--;r.c2.currentRoutes--;r.c1.updateVisual();r.c2.updateVisual();if(state.selectedRoute===r)closeRoute();}networkVersion++;for(const c of state.cities){const reachable=paths(c);for(const [d,q] of c.queues){if(!reachable.has(d)){cancelled+=q.local+q.transfer;c.waitingPax-=q.local+q.transfer;c.queues.delete(d);c.carries.delete(d);}}c.updateVisual();}if(state.selectedPlane===p)closePlane();updateUI();}
+        function closePlane(){view.follow=false;state.selectedPlane=null;document.getElementById('planePanel').style.display='none';document.querySelectorAll('.plane-entity').forEach(e=>e.classList.remove('selected'));camera();}
+        function selectPlane(p){closeSelection();closeRoute();closePlane();state.selectedPlane=p;view.follow=true;p.el.classList.add('selected');document.getElementById('planePanel').style.display='block';camera();refreshPlane();}
+        const aircraftSizes=[0,18,20,22,24,26];
+        const aircraftGeometry=new Map();
+        function aircraftParts(level){if(aircraftGeometry.has(level))return aircraftGeometry.get(level);const parts=[{p:[45,37,5,66,5,73,45,59,55,59,95,73,95,66,55,37],c:'#a5bacd'},{p:[45,74,26,88,26,93,50,86,74,93,74,88,55,74],c:'#a5bacd'}];const motors=level===1?[]:level<4?[31,69]:level===4?[17,33,67,83]:[12,25,38,69,85];for(const x of motors){parts.push({p:[x-5,49,x+5,49,x+5,72,x-5,72],c:'#dbe5ed'},{p:[x-4,49,x+4,49,x+4,54,x-4,54],c:'#253749'});}parts.push({p:[50,3,56,9,60,29,58,74,54,91,50,96,46,91,42,74,40,29,44,9],c:'body'},{p:[43,19,50,14,57,19,56,24,50,21,44,24],c:'#172e46'});if(level===1)parts.push({p:[45,75,55,75,55,93,45,93],c:'#dbe5ed'},{p:[46,75,54,75,54,80,46,80],c:'#253749'});aircraftGeometry.set(level,parts);return parts;}
+        function loadColor(p){return `hsl(${120*(1-Math.min(1,p.paxOnBoard/p.type.capacity))},75%,45%)`;}
+        function planePreview(p,size=100){return `<svg viewBox="0 0 100 100" width="${size}" height="${size}">${aircraftParts(p.level).map(a=>`<polygon points="${a.p.join(' ')}" fill="${a.c==='body'?loadColor(p):a.c}"/>`).join('')}</svg>`;}
+        let aircraftRenderer=null;
+        document.getElementById("aircraftGL").addEventListener("webglcontextlost",e=>{e.preventDefault();aircraftRenderer={fallback:true};document.getElementById("aircraftGL").style.display="none";});
+        function drawAircraft(){const canvas=document.getElementById('aircraftGL');if(!aircraftRenderer){try{const gl=canvas.getContext('webgl',{alpha:true,antialias:true});if(!gl)throw Error('WebGL');const shader=(type,src)=>{const sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));return sh;};const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,'attribute vec2 pos; attribute vec4 col; varying vec4 v; void main(){gl_Position=vec4(pos,0.,1.);v=col;}'));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,'precision mediump float; varying vec4 v; void main(){gl_FragColor=v;}'));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('link');aircraftRenderer={gl,program,buffer:gl.createBuffer(),pos:gl.getAttribLocation(program,'pos'),col:gl.getAttribLocation(program,'col')};}catch(e){aircraftRenderer={fallback:true};canvas.style.display='none';}}
+        const w=container.clientWidth,h=container.clientHeight;if(!w||!h)return;const fallback=aircraftRenderer.fallback;const data=[];const rgb=c=>[parseInt(c.slice(1,3),16)/255,parseInt(c.slice(3,5),16)/255,parseInt(c.slice(5,7),16)/255];for(const p of state.planes){const q=project(point(p.route,p.progress)),visible=q.visible&&!p.grounded&&(!distantView()||majorRoute(p.route)||p===state.selectedPlane);const n=project(point(p.route,clamp(p.progress+p.direction*.001,0,1))),angle=Math.atan2(n.y-q.y,n.x-q.x)+Math.PI/2,sz=aircraftSizes[p.level];if(fallback){p.el.classList.toggle('grounded',p.grounded);p.el.style.display=visible?'block':'none';p.el.style.width=p.el.style.height=sz+'px';p.el.style.left=q.x+'px';p.el.style.top=q.y+'px';p.el.style.transform=`translate(-50%,-50%) rotate(${angle}rad)`;continue;}if(p.el.style.display!=='none')p.el.style.display='none';if(!visible)continue;const co=Math.cos(angle),si=Math.sin(angle),f=Math.min(1,p.paxOnBoard/p.type.capacity),body=[.1125+.675*Math.min(1,2*f),.1125+.675*Math.min(1,2*(1-f)),.1125];const vertex=(x,y,c)=>{x=(x-50)*sz/100;y=(y-50)*sz/100;data.push(2*(q.x+x*co-y*si)/w-1,1-2*(q.y+x*si+y*co)/h,...c,1);};if(p===state.selectedPlane){for(let j=0;j<24;j++){const a=j*Math.PI/12,b=(j+1)*Math.PI/12;const v=(t,r)=>vertex(50+Math.cos(t)*r,50+Math.sin(t)*r,[1,.82,.4]);v(a,58);v(b,58);v(a,54);v(a,54);v(b,58);v(b,54);}}for(const a of aircraftParts(p.level)){const c=a.c==='body'?body:rgb(a.c);for(let i=2;i<a.p.length-2;i+=2){vertex(a.p[0],a.p[1],c);vertex(a.p[i],a.p[i+1],c);vertex(a.p[i+2],a.p[i+3],c);}}}if(fallback)return;const {gl,program,buffer,pos,col}=aircraftRenderer;if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.useProgram(program);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.DYNAMIC_DRAW);gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,2,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(col);gl.vertexAttribPointer(col,4,gl.FLOAT,false,24,8);gl.drawArrays(gl.TRIANGLES,0,data.length/6);}
+        function refreshPlane(){const p=state.selectedPlane;if(!p)return;const t=p.type,next=TYPES[p.level+1];document.getElementById('planeTitle').textContent=`Avión ${p.id}`;setHtml('planeStats',`<div class="plane-hero"><div class="plane-preview">${planePreview(p)}</div><div class="level-ring" style="--fill:${Math.min(100,100*p.paxOnBoard/t.capacity)}%"><div><small>NIVEL</small><strong>${p.level}</strong><small>/ 5</small></div></div><div class="plane-load"><small>OCUPACIÓN</small><strong class="city-occupancy">${(100*p.paxOnBoard/t.capacity).toFixed(1)}%</strong><span>${p.paxOnBoard} / ${t.capacity}</span></div></div>${p.route.c1.name} ↔ ${p.route.c2.name}<br>Pasajeros: ${p.paxOnBoard}/${t.capacity}<br>Velocidad: ${t.speed} px/día<br>Cuota: ${cash(t.monthly)}/mes<br>Combustible/vuelo: ${cash(p.route.dist*t.fuel)}<br>Beneficio operativo mes actual: ${cash(planeProfit(p,Math.floor(state.days/30)))}<br>Mes anterior: ${cash(planeProfit(p,Math.floor(state.days/30)-1))}<br>Estado: ${p.grounded?'En aeropuerto · espera mínima restante: '+Math.max(0,p.readyAt-state.days).toFixed(1)+' días':'En vuelo'}`);const b=document.getElementById('up-plane');b.title=next?`Mejorar a Nv${p.level+1} · ${cash(next.price-t.price)}`:'Nivel máximo';b.textContent="⬆️";b.setAttribute("aria-label",b.title);b.disabled=p.selling||!next||(gameMode!=="sandbox"&&state.money<next.price-t.price);const sell=document.getElementById('sell-plane');sell.disabled=!!p.selling;sell.title=p.selling?'Venta pendiente de aterrizaje':'Vender · '+cash(t.price*.7);sell.textContent='💰';sell.setAttribute('aria-label',sell.title);}
+        function upgradePlane(){const p=state.selectedPlane;if(!p||p.selling||!TYPES[p.level+1])return;const t=TYPES[p.level+1],cost=t.price-p.type.price;if((gameMode!=="sandbox"&&state.money<cost))return;state.money-=cost;book("upgrade",cost,p.route);p.route.investment+=cost;p.level++;p.type=t;p.speed=t.speed;p.updateLoad();updateUI();}
+
+
+        function init() {
+            resizeCanvas(); setupMap();eventLog("Partida iniciada");
+            window.addEventListener('resize', resizeCanvas);
+            document.addEventListener('keydown', handleKeyboard);
+            
+            // Iniciar con 3 ciudades
+            view.z=3; for(let i=0;i<3;i++){const p=findLand(i>0);if(!p)break;new City(p.x,p.y,1);if(i===0){view.lon=p.x/R;view.lat=p.y/R;}}
+            
+            container.addEventListener("click", pickRoute);
+            updateUI();
+            requestAnimationFrame(gameLoop);
+        }
+
+        function handleKeyboard(e) {
+            if(e.key==='Escape'){e.preventDefault();if(e.repeat)return;if(!playing)return;if(menuOpen){resumeGame();return;}if(gesture){cancelGesture();return;}if(panelOpen()){closePanels();return;}openPause();return;}if(!playing||menuOpen)return;
+            const k=e.key.toLowerCase();if('wasd'.includes(k)&&k.length===1){keys.add(k);e.preventDefault();}if(e.repeat)return;
+            if(e.code === 'Space'){ e.preventDefault(); togglePause(); }
+            if(e.key === '1') setSpeed(1);
+            if(e.key === '2') setSpeed(2);
+            if(e.key === '4') setSpeed(4);
+        }
+
+        function togglePause() {
+            state.isPaused = !state.isPaused;
+            document.getElementById('btn-play-pause').innerText = state.isPaused ? '▶' : '⏸';
+            document.getElementById('btn-play-pause').style.background = state.isPaused ? '#06d6a0' : '#ef476f';
+        }
+
+        function setSpeed(s) {
+            state.timeSpeed = s;
+            [1,2,4].forEach(i => document.getElementById('btn-speed-'+i).classList.remove('active'));
+            document.getElementById('btn-speed-'+s).classList.add('active');
+        }
+
+        function resizeCanvas() {
+ routeKey="";gpuKey="";
+            routeCanvas.width = container.clientWidth;
+            routeCanvas.height = container.clientHeight;
+            fxCanvas.width = container.clientWidth;
+            fxCanvas.height = container.clientHeight;
+            camera();
+        }
+
+        class City {
+            constructor(x, y, level) {
+                this.id = state.cityIdCounter++;
+                this.x = x; this.y = y; this.level = level;
+                this.name=nameCity(); this.currentRoutes = 0; this.paxCapacity=64;
+                this.waitingPax = 0; this.queues=new Map(); this.carries=new Map();
+                
+                this.el = document.createElement('div');
+                this.el.className = 'city-node';
+                this.el.style.left = x + 'px'; this.el.style.top = y + 'px';
+                this.el.id = 'city-' + this.id;
+                this.updateVisual();
+                
+                
+                
+                world.appendChild(this.el);
+                state.cities.push(this);
+            }
+
+            updateVisual() {
+                this.el.style.setProperty('--city-color',`hsl(${120*(1-Math.min(1,this.waitingPax/this.paxCapacity))},75%,40%)`); this.el.innerHTML = `<span class="city-count">${this.currentRoutes||"!"}</span><span class="city-name">${this.name}</span>`;
+            }
+        }
+
+        class Plane {
+            constructor(route, level) {
+                this.route = route; this.level = level; this.type = TYPES[level]; this.id = state.planeIdCounter++;
+                this.progress = 0;
+                this.direction = 1;
+                this.speed = this.type.speed;
+                this.paxOnBoard = 0; this.manifest=new Map(); this.grounded=true; this.readyAt=state.days+turnaround(route.c1);
+                
+                this.el = document.createElement('div');
+                this.el.className = 'plane-entity grounded';
+                this.el.innerHTML=planePreview(this,aircraftSizes[this.level]);
+                world.appendChild(this.el);
+                this.updateLoad();
+                this.el.style.left = route.c1.x + 'px';
+                this.el.style.top = route.c1.y + 'px';
+            }
+
+            board() {
+                const city = this.direction === 1 ? this.route.c1 : this.route.c2;
+                const next=this.direction===1?this.route.c2:this.route.c1;
+                this.manifest=new Map();this.paxOnBoard=0;
+                const here=paths(city,true), there=paths(next,true);
+                for(const kind of ['transfer','local'])for(const [dest,q] of city.queues){
+                    if(!here.has(dest)||!there.has(dest)||there.get(dest)!==here.get(dest)-1)continue;
+                    const take=Math.min(q[kind],this.type.capacity-this.paxOnBoard);
+                    if(!take)continue;recordWait(city,q,kind,take);q[kind]-=take;city.waitingPax-=take;this.paxOnBoard+=take;
+                    this.manifest.set(dest,(this.manifest.get(dest)||0)+take);
+                }
+                for(const [d,q] of city.queues)if(!q.local&&!q.transfer)city.queues.delete(d);
+                city.updateVisual();
+                this.updateLoad();
+            }
+
+            updateLoad(){if(this.el)this.el.innerHTML=planePreview(this,aircraftSizes[this.level]);}
+            update(dt = 1) {
+                const elapsed=state.timeSpeed*dt/60;
+                if(this.grounded){
+                    const city=this.direction===1?this.route.c1:this.route.c2;
+                    const last=this.direction===1?this.route.lastOut:this.route.lastBack;
+                    if(state.days>=this.readyAt && (last===undefined||state.days>=last+headway(this.route))){
+                        this.board();if(!this.hasDeparted&&!this.paxOnBoard&&state.days<this.readyAt+3)return;this.hasDeparted=true;this.departureCapacity=this.type.capacity;this.grounded=false;eventLog("Despegue avión "+this.id+" desde "+city.name+" | pasajeros "+this.paxOnBoard+"/"+this.type.capacity+" | espera restante "+city.waitingPax+"/"+city.paxCapacity);
+                        if(this.direction===1)this.route.lastOut=state.days;else this.route.lastBack=state.days;
+                    }
+                }else{
+                    this.progress+=this.direction*this.speed*elapsed/this.route.dist;
+                    if(this.progress>=1||this.progress<=0){
+                        this.progress=this.direction===1?1:0;
+                        const destination=this.direction===1?this.route.c2:this.route.c1;
+                        this.direction*=-1;this.arrive(destination);if(this.selling)return;
+                    }
+                }
+                // Estela
+                if(!this.grounded && Math.random() < 0.05) {const q=project(point(this.route,this.progress));if(q.visible)state.clouds.push({x:q.x,y:q.y,life:1,size:2});}
+            }
+
+            arrive(city) {
+                const gross = Math.round(this.paxOnBoard * fare(this.route)*100)/100;
+                const penalty = arrivalPenalty(city);
+                const money = Math.round(gross*(1-penalty)*100)/100;
+                const lost = gross-money;
+                state.penalties=(state.penalties||0)+lost;
+                this.route.penalties=(this.route.penalties||0)+lost;
+                city.penalties=(city.penalties||0)+lost;
+                const fuel = this.route.dist * this.type.fuel;
+                state.money += money - fuel;book("revenue",money,this.route,undefined,this);book("fuel",fuel,this.route,undefined,this);if(lost)book("penalty",lost,this.route,undefined,this);const final=this.manifest.get(city)||0;eventLog(`Aterrizaje avión ${this.id} | origen ${this.route.c1===city?this.route.c2.name:this.route.c1.name} | destino ${city.name} | pasajeros ${this.paxOnBoard}/${this.type.capacity} | finales ${final} | tránsito ${this.paxOnBoard-final} | espera previa ${city.waitingPax}/${city.paxCapacity} | saturación ${(100*city.waitingPax/city.paxCapacity).toFixed(2)}% | bruto ${gross.toFixed(2)} | penalización ${lost.toFixed(2)} | neto ${money.toFixed(2)} | combustible ${fuel.toFixed(2)} | margen ${(money-fuel).toFixed(2)}`);
+                state.revenue += money; state.fuel += fuel;
+                this.route.revenue += money; this.route.fuel += fuel; this.route.pax += this.paxOnBoard; this.route.flights++;const ds=(this.route.directionStats??=[{pax:0,seats:0,flights:0},{pax:0,seats:0,flights:0}])[city===this.route.c2?0:1];ds.pax+=this.paxOnBoard;ds.seats+=this.departureCapacity||this.type.capacity;ds.flights++;
+                for(const [dest,n] of this.manifest){if(dest===city)state.totalPaxTransported+=n;else if(paths(city).has(dest))enqueue(city,dest,n,true);else {cancelled+=n;eventLog("Viaje cancelado sin conexión: "+city.name+" → "+dest.name+" | pasajeros "+n);}}this.manifest.clear();city.updateVisual();
+                updateUI();
+                showFloatingText(cash(money-fuel)+(penalty?` (−${Math.round(penalty*100)}% saturación)` : ""), city.x, city.y - 25, money>=fuel ? "#06d6a0" : "#ef476f");
+                this.paxOnBoard=0;this.updateLoad();if(this.selling){finishSale(this);}else{this.grounded=true;this.readyAt=state.days+turnaround(city);}
+            }
+        }
+
+        // --- Bucle Principal Fijo ---
+        let lastFrame = null;
+        function gameLoop(now) {
+            const dt = lastFrame === null ? 1 : Math.min((now - lastFrame) / (1000 / 60), 6);
+            lastFrame = now;if(!playing||menuOpen){requestAnimationFrame(gameLoop);return;}moveCamera(dt);
+            if(!state.isPaused) {
+                if(pendingDemand){camera();requestAnimationFrame(gameLoop);return;}
+                const oldMonth = Math.floor(state.days/30);
+                state.days += dt * state.timeSpeed / 60;
+                for(let m=oldMonth; m<Math.floor(state.days/30); m++) {
+                    for(const p of state.planes) { state.money -= p.type.monthly;book("maintenance",p.type.monthly,p.route,m,p); state.monthly += p.type.monthly; p.route.monthly += p.type.monthly; } monthlyLog(m);
+                }
+                [...state.planes].forEach(p => p.update(dt));
+                
+                // Demanda por conectividad directa e indirecta, independiente de FPS.
+                scheduleDemand(dt*state.timeSpeed/60);
+
+                if(now-lastPanelUpdate>=250){lastPanelUpdate=now;updateUI();}else camera();
+                // Nubes
+                fxCtx.clearRect(0,0,fxCanvas.width,fxCanvas.height);
+                for(let i=state.clouds.length-1; i>=0; i--) {
+                    let c = state.clouds[i];
+                    c.life -= 0.02 * state.timeSpeed * dt;
+                    c.size += 0.5 * state.timeSpeed * dt;
+                    if(c.life <= 0) state.clouds.splice(i,1);
+                    else {
+                        fxCtx.fillStyle = `rgba(255,255,255,${c.life*0.5})`;
+                        fxCtx.beginPath(); fxCtx.arc(c.x, c.y, c.size, 0, Math.PI*2); fxCtx.fill();
+                    }
+                }
+            }
+            requestAnimationFrame(gameLoop);
+        }
+
+        // --- Drag & Drop y Conexión ---
+        function connect(c1, c2) {
+            if(state.routes.some(r => (r.c1===c1 && r.c2===c2) || (r.c1===c2 && r.c2===c1))) return;
+            
+            
+            const dist = R*arc(c1,c2);
+            if(dist < 1) return;
+            const cost = Math.floor(dist * CONFIG.costPerPixel);
+            
+            
+            if(gameMode==="sandbox"||state.money >= cost+TYPES[1].price) {
+                state.money -= cost+TYPES[1].price;
+                c1.currentRoutes++; c2.currentRoutes++; c1.updateVisual(); c2.updateVisual();
+                const route = {c1,c2,dist,cost,created:state.days,revenue:0,fuel:0,monthly:0,pax:0,flights:0,investment:cost+TYPES[1].price};
+                state.routes.push(route); state.planes.push(new Plane(route,1)); networkVersion++; book("construction",cost,route);book("aircraft",TYPES[1].price,route);eventLog("Ruta creada: "+routeName(route));
+                redrawRoutes(); updateUI();
+                showFloatingText(`-$${cost+TYPES[1].price}`, (c1.x+c2.x)/2, (c1.y+c2.y)/2, '#ef476f');
+            }
+        }
+
+        function trace(points){let prev=false;routeCtx.beginPath();for(const p of points){const q=project(p);if(q.visible){if(prev)routeCtx.lineTo(q.x,q.y);else routeCtx.moveTo(q.x,q.y);}prev=q.visible;}routeCtx.stroke();}
+        let routeKey="";function redrawRoutes(){const w=routeCanvas.width,h=routeCanvas.height;const key=[w,h,view.lon,view.lat,view.z,networkVersion,state.routes.indexOf(state.selectedRoute),preview?.c2?.x,preview?.c2?.y,!!atlas,serial,failed].join(":");if(key===routeKey)return;routeKey=key;routeCtx.clearRect(0,0,w,h);drawTerrain(w,h);routeCtx.strokeStyle='rgba(100,190,190,.18)';routeCtx.lineWidth=1;for(let a=-180;a<180;a+=15)trace(Array.from({length:121},(_,i)=>({x:a*Math.PI/180*R,y:(-90+i*1.5)*Math.PI/180*R})));for(let b=-75;b<=75;b+=15)trace(Array.from({length:241},(_,i)=>({x:(-180+i*1.5)*Math.PI/180*R,y:b*Math.PI/180*R})));for(const r of state.routes){if(distantView()&&!majorRoute(r)&&r!==state.selectedRoute)continue;routeCtx.strokeStyle=r===state.selectedRoute?'#ffd166':'#5bc0be';routeCtx.lineWidth=r===state.selectedRoute?4:2;trace(Array.from({length:81},(_,i)=>point(r,i/80)));}if(preview){routeCtx.strokeStyle='#ffd166';routeCtx.lineWidth=2;trace(Array.from({length:81},(_,i)=>point(preview,i/80)));}}
+        function addCity(){if((gameMode!=="sandbox"&&state.money<5000))return;const p=findLand();if(!p){alert('No hay espacio suficiente');return;}closePlane();state.money-=5000;book("city",5000);new City(p.x,p.y,1);view.lon=p.x/R;view.lat=p.y/R;updateUI();}
+        function selectCity(c){closePlane();closeRoute();closeSelection();state.selectedCity=c;c.el.classList.add('selected');document.getElementById('selectionPanel').style.display='block';refreshCity();}
+        function closeSelection(){state.selectedCity=null;document.getElementById('selectionPanel').style.display='none';document.querySelectorAll('.city-node').forEach(e=>e.classList.remove('selected'));}
+        function setHtml(id,html){const el=document.getElementById(id);if(el.dataset.rendered!==html){el.innerHTML=html;el.dataset.rendered=html;}}
+        function cityColor(c){return `hsl(${120*(1-Math.min(1,c.waitingPax/c.paxCapacity))},75%,40%)`;}
+        const warningStates=new Map();let warningQueue=[],visibleWarning=null;
+        function dismissWarning(item){if(visibleWarning!==item)return;clearTimeout(item.timer);item.el.remove();visibleWarning=null;showNextWarning();}
+        function showNextWarning(){if(visibleWarning)return;while(warningQueue.length){const item=warningQueue.shift();if(warningStates.get(item.key)!==item)continue;visibleWarning=item;document.getElementById("toast-stack").append(item.el);item.timer=setTimeout(()=>dismissWarning(item),7000);break;}}
+        function focusWarning(target,route){if(!target)return;const q=route?point(target,.5):target;view.follow=false;view.lon=q.x/R;view.lat=q.y/R;view.z=Math.max(3,view.z);if(route)selectRoute(target);else selectCity(target);camera();}
+        function updateWarnings(){const active=new Map();if(gameMode!=="sandbox"&&state.money<0)active.set('debt',{title:'Capital negativo',detail:'Compras bloqueadas hasta recuperar capital.',icon:'💸'});for(const c of state.cities)if(c.waitingPax>c.paxCapacity)active.set(c,{title:c.name,detail:'Aeropuerto por encima de su capacidad',icon:'🏙️',target:c});for(const r of state.routes)if(r.flights>0&&r.revenue-r.fuel-r.monthly<0)active.set(r,{title:routeName(r),detail:'Déficit operativo acumulado',icon:'⚠️',target:r,route:true});for(const [key,entry] of warningStates)if(!active.has(key)){warningStates.delete(key);warningQueue=warningQueue.filter(item=>item!==entry);if(visibleWarning===entry)dismissWarning(entry);}for(const [key,w] of active){if(warningStates.has(key))continue;const el=document.createElement('div');el.className='toast';const main=document.createElement('button');main.className='toast-main';main.disabled=!w.target;const icon=document.createElement('span');icon.textContent=w.icon;const content=document.createElement('span');const title=document.createElement('strong');title.textContent=w.title;const detail=document.createElement('small');detail.textContent=w.detail;content.append(title,detail);main.append(icon,content);main.onclick=()=>{focusWarning(w.target,w.route);dismissWarning(item);};const close=document.createElement('button');close.className='toast-close';close.textContent='×';close.title='Cerrar aviso';close.setAttribute('aria-label','Cerrar aviso');close.onclick=()=>dismissWarning(item);el.append(main,close);const item={key,el,timer:null};warningStates.set(key,item);warningQueue.push(item);showNextWarning();}}
+        function cityTile(icon,label,value){return `<div class="city-tile"><span>${icon}</span><strong>${value}</strong><small>${label}</small></div>`;}
+        function refreshCity(){const c=state.selectedCity;if(!c)return;const f=fleetAt(c);setHtml('cityRoutes',state.routes.map((r,i)=>{if(r.c1!==c&&r.c2!==c)return '';const d=r.c1===c?r.c2:r.c1;return `<button class="network-card" onclick="selectRoute(state.routes[${i}])"><svg viewBox="0 0 120 34" width="120" height="34"><path d="M20 17H100" stroke="#5bc0be" stroke-width="2"/><circle cx="20" cy="17" r="11" fill="${cityColor(c)}"/><circle cx="100" cy="17" r="11" fill="${cityColor(d)}"/><text x="20" y="21" text-anchor="middle" fill="white" font-size="11">${c.currentRoutes}</text><text x="100" y="21" text-anchor="middle" fill="white" font-size="11">${d.currentRoutes}</text></svg>${d.name}<small>${state.planes.filter(p=>p.route===r).length} aviones · ${Math.round(r.dist)} px</small></button>`}).join('')||'<small>Sin rutas</small>');document.getElementById('sel-title').textContent=c.name;document.getElementById('sel-info').innerHTML=`<div class="city-hero"><div class="level-ring" style="--fill:${Math.min(100,100*c.waitingPax/c.paxCapacity)}%"><div><small>NIVEL</small><strong>${c.level}</strong><small>/ 10</small></div></div><div><small>OCUPACIÓN</small><strong class="city-occupancy">${(100*c.waitingPax/c.paxCapacity).toFixed(1)}%</strong><span>${compact(c.waitingPax)} / ${compact(c.paxCapacity)} pasajeros</span></div></div><div class="city-tiles">${cityTile('👥','En tránsito',compact([...c.queues.values()].reduce((n,q)=>n+q.transfer,0)))}${cityTile('🔗','Conexiones',c.currentRoutes)}${cityTile('✈️','Aviones',f.length)}${cityTile('💺','Plazas de flota',compact(f.reduce((n,p)=>n+p.type.capacity,0)))}${cityTile('📈','Demanda diaria',demand(c).toFixed(2))}${cityTile('⏱️','Escala (días)',turnaround(c).toFixed(1))}${cityTile('⚠️','Penalización',Math.round(arrivalPenalty(c)*100)+'%')}${cityTile('💸','Ingresos perdidos',cash(c.penalties||0))}</div><div class="city-wait"><b>Espera de embarcados</b><br>${waitLabel(c)}</div><br><b>Demanda por destino</b><div style="max-height:180px;overflow:auto">${[...new Set([...paths(c).keys(),...c.queues.keys()])].filter(d=>d!==c).sort((a,b)=>(paths(c).get(a)||99)-(paths(c).get(b)||99)).map(d=>{const h=paths(c).get(d),q=c.queues.get(d)||{local:0,transfer:0};return `<div style="border-bottom:1px solid #3a506b;padding:4px 0">${d.name}: <b>${compact(q.local+q.transfer)}</b> esperando<br>${h===1?'Directo':h?h-1+' escala(s)':'Sin conexión'} · ${(demandRates[h]||0).toFixed(2)}/día · ${q.transfer} en tránsito · ${c.denied?.get(d)||0} rechazados este mes</div>`}).join('')||'Sin destinos accesibles'}</div>`;const b=document.getElementById('up-pax'),cost=100*2**(c.level-1);b.title=c.level>=10?'Nivel máximo (10)':`Mejorar a nivel ${c.level+1} · ${compact(c.paxCapacity*2)} plazas · ${cash(cost)}`;b.textContent="🏗️";b.setAttribute("aria-label",b.title);b.disabled=c.level>=10||(gameMode!=="sandbox"&&state.money<cost);}
+        function upgradeSelectedCity(){const c=state.selectedCity;if(!c||c.level>=10)return;const cost=100*2**(c.level-1);if((gameMode!=="sandbox"&&state.money<cost))return;state.money-=cost;book("upgrade",cost);c.level++;c.paxCapacity*=2;eventLog(`Mejora ciudad: ${c.name} | nivel ${c.level} | capacidad ${c.paxCapacity}`);c.updateVisual();updateUI();}
+        function updateUI() {
+            if(reportMode==='fleet')renderFleet();
+            document.getElementById('ui-money').innerText = gameMode==="sandbox"?"∞ Sandbox":cash(state.money);document.getElementById('ui-money').style.color=gameMode!=="sandbox"&&state.money<0?'#ef476f':'';updateWarnings();
+            const day=Math.floor(state.days), month=Math.floor(day/30);
+            const dateText=`${String(day%30+1).padStart(2,'0')}/${String(month%12+1).padStart(2,'0')}/${2026+Math.floor(month/12)}`;setHtml('date',[...dateText].map(ch=>`<span class="${ch==='/'?'separator':'digit'}">${ch}</span>`).join(''));document.getElementById('date').setAttribute('aria-label',dateText);for(const [id,n] of [['ui-cities',state.cities.length],['ui-routes',state.routes.length],['ui-planes',state.planes.length]])document.getElementById(id).textContent=n;
+            document.getElementById('finance').textContent = `Ingresos: ${cash(state.revenue)} · Combustible: ${cash(state.fuel)} · Cuotas: ${cash(state.monthly)} · Penalizaciones: ${cash(state.penalties||0)}`;
+            refreshRoute();
+            const top=state.cities.slice().sort((a,b)=>b.waitingPax/b.paxCapacity-a.waitingPax/a.paxCapacity).slice(0,3).map((c,i)=>`<button class="rank-row" onclick="selectCity(state.cities.find(c=>c.id===${c.id}))"><span>${i+1}. ${c.name}<small>${(100*c.waitingPax/c.paxCapacity).toFixed(1)}% ocupado</small></span><b style="color:${arrivalPenalty(c)?'#ef476f':'#06d6a0'}">−${arrivalPenalty(c)*100}%</b></button>`).join('');setHtml('topCities',top);
+            document.getElementById('ui-pax').innerText=compact(state.totalPaxTransported);document.getElementById('ui-air').innerText=compact(state.planes.reduce((n,p)=>n+p.paxOnBoard,0));document.getElementById('ui-wait').innerText=compact(state.cities.reduce((n,c)=>n+c.waitingPax,0));refreshCity();refreshPlane();camera();
+        }
+
+        let suppressClick=false;
+        function cityAt(e){const rect=container.getBoundingClientRect();let best=null,limit=28;for(const c of state.cities){const q=project(c);if(!q.visible)continue;const d=Math.hypot(e.clientX-rect.left-q.x,e.clientY-rect.top-q.y);if(d<=Math.min(limit,distantView()&&c.currentRoutes<=1?7:28)){best=c;limit=d;}}return best;}
+        function pickRoute(e) {
+            if(e.target.closest('#time-controls,#toast-stack')) return;
+            if(suppressClick){suppressClick=false;return;}
+            const city=cityAt(e);if(city){selectCity(city);return;}
+            const bounds=container.getBoundingClientRect();let plane=null,near=Infinity;for(const p of state.planes){if(p.grounded||(distantView()&&!majorRoute(p.route)&&p!==state.selectedPlane))continue;const q=project(point(p.route,p.progress));if(!q.visible)continue;const d=Math.hypot(e.clientX-bounds.left-q.x,e.clientY-bounds.top-q.y);if(d<near&&d<Math.max(19,aircraftSizes[p.level]/2)){near=d;plane=p;}}if(plane){selectPlane(plane);return;}
+            const rect=container.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;let best=null,limit=12;for(const r of state.routes){if(distantView()&&!majorRoute(r)&&r!==state.selectedRoute)continue;for(let i=0;i<=100;i++){const q=project(point(r,i/100));if(!q.visible)continue;const d=Math.hypot(x-q.x,y-q.y);if(d<limit){limit=d;best=r;}}}
+            if(best) selectRoute(best);
+        }
+        function selectRoute(r){closePlane();closeSelection(); state.selectedRoute=r; document.getElementById('routePanel').style.display='block';
+            document.getElementById('buyButtons').innerHTML=Object.entries(TYPES).map(([l,t])=>`<button class="btn-small" id="buy-${l}" onclick="buyPlane(${l})" title="Añadir avión nivel ${l} · ${cash(t.price)} · ${t.capacity} plazas" aria-label="Añadir avión nivel ${l} · ${cash(t.price)} · ${t.capacity} plazas">✈️<small>${l}</small></button>`).join(''); redrawRoutes(); refreshRoute();}
+        function closeRoute(){state.selectedRoute=null;document.getElementById('routePanel').style.display='none';redrawRoutes();}
+        function buyPlane(level){const r=state.selectedRoute,t=TYPES[level];if(!r||!t||(gameMode!=="sandbox"&&state.money<t.price))return;state.money-=t.price;book("aircraft",t.price,r);r.investment+=t.price;state.planes.push(new Plane(r,level));networkVersion++;updateUI();}
+        function refreshRoute(){const r=state.selectedRoute;if(!r)return;const fleet=state.planes.filter(p=>p.route===r);
+            document.getElementById('routeTitle').textContent=`Ruta ${r.c1.name} ↔ ${r.c2.name}`;
+            document.getElementById('routeStats').innerHTML=`Distancia: ${r.dist.toFixed(0)} px<br>Tarifa por pasajero: ${cash(fare(r))}<br>${r.flights&&r.revenue-r.fuel-r.monthly<0?'<b style="color:#ef476f">⚠ Ruta deficitaria (operación acumulada)</b><br>':''}Aviones: ${fleet.length}<br>Intervalo objetivo por sentido: ${headway(r).toFixed(1)} días<br>Vuelos: ${r.flights} · Pasajeros: ${r.pax}<br>Ocupación por sentido (vuelos completados):<br>${directionLabel(r)}<br>${routeEconomics(r)}<br>Ingresos netos de penalización: ${cash(r.revenue)}<br>Ingresos perdidos por saturación: ${cash(r.penalties||0)}<br>Combustible: ${cash(r.fuel)}<br>Cuotas pagadas: ${cash(r.monthly)}<br>Cuota próximo mes: ${cash(fleet.reduce((a,p)=>a+p.type.monthly,0))}<br>Beneficio operativo: ${cash(r.revenue-r.fuel-r.monthly)}<br>Inversión: ${cash(r.investment)}<br>Ventas: ${cash(r.sales||0)}<br>Balance total: ${cash(r.revenue-r.fuel-r.monthly-r.investment+(r.sales||0))}`;
+            const fleetHtml='<div class="section-label">Flota de la ruta</div><div class="network-grid">'+(fleet.map(p=>`<button class="network-card" onclick="selectPlane(state.planes.find(p=>p.id===${p.id}))">${planePreview(p,44)}Avión ${p.id} · Nv${p.level}<small>${p.grounded?'En escala':'En vuelo'} · ${p.paxOnBoard}/${p.type.capacity}</small></button>`).join('')||'<small>Sin aviones</small>')+'</div>';
+            setHtml('fleet',fleetHtml);
+            for(const [l,t] of Object.entries(TYPES)) document.getElementById('buy-'+l).disabled=(gameMode!=="sandbox"&&state.money<t.price);
+        }
+        function showFloatingText(text, x, y, color) {
+            const el = document.createElement('div');
+            el.className = 'floating-text'; el.innerText = text;
+            const q=project({x,y});el.style.left=q.x+'px';el.style.top=q.y+'px';if(!q.visible)el.style.visibility='hidden'; el.style.color = color;
+            world.appendChild(el);
+            setTimeout(() => el.remove(), 1000);
+        }
+
+        let playing=false,initialized=false,menuOpen=false,previousPause=false,saveDir=null;
+const initialState=()=>({money:100000,totalPaxTransported:0,cities:[],routes:[],planes:[],clouds:[],isPaused:false,timeSpeed:1,cityIdCounter:1,planeIdCounter:1,isDragging:false,dragSource:null,selectedCity:null,selectedRoute:null,selectedPlane:null,days:0,fuel:0,monthly:0,revenue:0});
+function panelOpen(){return !!(state.selectedCity||state.selectedRoute||state.selectedPlane||reportMode);}
+function closePanels(){closeReport();closePlane();closeRoute();closeSelection();}
+function syncPause(v){state.isPaused=!v;togglePause();}
+function openPause(){flushDemand();previousPause=state.isPaused;menuOpen=true;keys.clear();syncPause(true);document.getElementById('pauseMenu').style.display='grid';document.getElementById('saveStatus').textContent='';}
+function resumeGame(){menuOpen=false;document.getElementById('pauseMenu').style.display='none';syncPause(previousPause);}
+function returnHome(){if(!confirm('¿Volver al inicio? Guarda antes los cambios que quieras conservar.'))return;playing=false;menuOpen=false;syncPause(true);document.getElementById('pauseMenu').style.display='none';document.getElementById('startMenu').style.display='grid';keys.clear();}
+function clearGame(){flushDemand();closePanels();cancelGesture();for(const c of state.cities)c.el.remove();for(const p of state.planes)p.el.remove();if(visibleWarning){clearTimeout(visibleWarning.timer);visibleWarning.el.remove();}visibleWarning=null;warningQueue=[];warningStates.clear();ledger.length=events.length=0;generated=rejected=cancelled=0;state=initialState();networkVersion++;keys.clear();terrainKey='';}
+let gameMode="classic";
+function startClassic(mode="classic"){gameMode=mode;document.getElementById('startMenu').style.display='none';playing=true;if(!initialized){initialized=true;init();}else{clearGame();view.z=3;for(let i=0;i<3;i++){const p=findLand(i>0);if(!p)break;new City(p.x,p.y,1);if(!i){view.lon=p.x/R;view.lat=p.y/R;}}eventLog('Partida iniciada');}syncPause(false);setSpeed(1);updateUI();camera();}
+document.addEventListener('click',e=>{if(!playing||menuOpen||!panelOpen())return;if(e.target.closest('#selectionPanel,#routePanel,#planePanel,#reportPanel'))return;closePanels();},true);
+function snapshot(){flushDemand();const routes=[...new Set([...state.routes,...ledger.map(e=>e.route).filter(Boolean)])],map=m=>[...(m||[])].map(([c,v])=>[c.id,v]);const fields=(o,skip)=>Object.fromEntries(Object.entries(o).filter(([k])=>!skip.includes(k)));return {format:'SkylineTycoon',version:1,mode:gameMode,state:fields(state,['cities','routes','planes','clouds','selectedCity','selectedRoute','selectedPlane','dragSource','isDragging']),terrain:{seeds:terrainSeeds,phases,features:geoFeatures},view:{...view,follow:false},cities:state.cities.map(c=>({...fields(c,['el','queues','carries','denied','allPaths','activePaths','allPathsVersion','activePathsVersion']),queues:map(c.queues),carries:map(c.carries),denied:map(c.denied)})),routes:routes.map(r=>({...fields(r,['c1','c2']),c1:r.c1.id,c2:r.c2.id})),activeRoutes:state.routes.map(r=>routes.indexOf(r)),planes:state.planes.map(p=>({...fields(p,['el','infoLabel','route','type','manifest']),route:routes.indexOf(p.route),manifest:map(p.manifest)})),ledger:ledger.map(e=>({...e,route:e.route?routes.indexOf(e.route):null,plane:e.plane?.id??null})),events,counters:{generated,rejected,cancelled}};}
+async function saveGame(){try{const data=JSON.stringify(snapshot()),name='skyline-'+new Date().toISOString().replace(/[:.]/g,'-')+'.json';if(window.showDirectoryPicker){try{if(!saveDir){const root=await showDirectoryPicker({mode:'readwrite'});saveDir=root.name==='saves'?root:await root.getDirectoryHandle('saves',{create:true});}const f=await saveDir.getFileHandle(name,{create:true}),w=await f.createWritable();await w.write(data);await w.close();document.getElementById('saveStatus').textContent='Guardado en saves/'+name;return;}catch(e){if(e.name==='AbortError')return;saveDir=null;}}const url=URL.createObjectURL(new Blob([data],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);document.getElementById('saveStatus').textContent='JSON descargado. Puedes moverlo a saves.';}catch(e){alert('Error al guardar: '+e.message);}}
+function chooseLoad(){document.getElementById('saveInput').click();}
+document.getElementById('saveInput').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());if(d.format!=='SkylineTycoon'||d.version!==1||!Array.isArray(d.cities)||!Array.isArray(d.routes)||!Array.isArray(d.planes)||!Array.isArray(d.ledger)||!Array.isArray(d.events)||!d.terrain||!d.state||!d.view||!d.counters)throw Error('Formato incompatible');if(playing&&!confirm('¿Sustituir la partida actual?'))return;restoreGame(d);}catch(err){alert('No se pudo cargar: '+err.message);}};
+function restoreGame(d){gameMode=d.mode==='sandbox'?'sandbox':'classic';if(!initialized){initialized=true;init();}clearGame();Object.assign(state,d.state,{cities:[],routes:[],planes:[],clouds:[],selectedCity:null,selectedRoute:null,selectedPlane:null,isDragging:false,dragSource:null});terrainSeeds.splice(0,terrainSeeds.length,...d.terrain.seeds);phases.splice(0,phases.length,...d.terrain.phases);geoFeatures.splice(0,geoFeatures.length,...d.terrain.features);const cities=new Map();for(const x of d.cities){state.cityIdCounter=x.id;const c=new City(x.x,x.y,x.level);Object.assign(c,x);cities.set(c.id,c);}const map=a=>new Map(a.map(([id,v])=>[cities.get(id),v]));for(const c of state.cities){c.queues=map(c.queues);c.carries=map(c.carries);c.denied=map(c.denied);delete c.allPaths;delete c.activePaths;c.updateVisual();}const routes=d.routes.map(r=>({...r,c1:cities.get(r.c1),c2:cities.get(r.c2)}));state.routes=d.activeRoutes.map(i=>routes[i]);const planes=new Map();for(const x of d.planes){state.planeIdCounter=x.id;const p=new Plane(routes[x.route],x.level);Object.assign(p,x,{route:routes[x.route],manifest:map(x.manifest)});p.updateLoad();p.el.classList.toggle('grounded',p.grounded);state.planes.push(p);planes.set(p.id,p);}state.cityIdCounter=d.state.cityIdCounter;state.planeIdCounter=d.state.planeIdCounter;for(const e of d.ledger)ledger.push({...e,route:e.route===null?null:routes[e.route],plane:planes.get(e.plane)||null});for(const e of d.events)events.push(e);({generated,rejected,cancelled}=d.counters);Object.assign(view,d.view,{follow:false});networkVersion++;terrainKey='';requestAtlas();playing=true;menuOpen=false;document.getElementById('startMenu').style.display='none';document.getElementById('pauseMenu').style.display='none';syncPause(true);setSpeed(state.timeSpeed);updateUI();camera();}
+
+    </script>
+</body>
+</html>
